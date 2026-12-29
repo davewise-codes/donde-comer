@@ -1,0 +1,23 @@
+# Importa las listas de Google Maps y guarda los cambios en el CSV.
+# De momento solo a mano (pestaña Actions → "Importar listas" → Run workflow): cómo mantener los datos
+# está pendiente de decidir con Pablo. Para hacerlo diario, añade en "on:":
+#   schedule:
+#     - cron: "15 5 * * *"   # 05:15 UTC
+name: Importar listas
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/importar-listas.py
+      - name: Guardar cambios
+        run: |
+          git diff --quiet data/restaurantes.csv && exit 0
+          git config user.name "importador"
+          git config user.email "importador@users.noreply.github.com"
+          git commit -am "Importar listas de Google Maps"
+          git push

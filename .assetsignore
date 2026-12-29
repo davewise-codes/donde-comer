@@ -1,0 +1,12 @@
+# Lo que no se publica como fichero estático
+.git
+.wrangler
+.assetsignore
+wrangler.jsonc
+worker.mjs
+mcp
+scripts
+promo
+*.md
+!data/voz.md
+node_modules

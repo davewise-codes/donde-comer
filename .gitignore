@@ -1,0 +1,9 @@
+# Sistema
+.DS_Store
+node_modules/
+.wrangler/
+
+# Vídeo y capturas: pesados y regenerables con promo/montar.py y promo/escenas.html
+promo/*.mp4
+promo/capturas/
+promo/__pycache__/

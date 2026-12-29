@@ -1,0 +1,48 @@
+1
+00:00:10,700 --> 00:00:17,100
+Todas las listas de Pablo, reunidas en un único mapa.
+
+2
+00:00:23,900 --> 00:00:31,299
+Cada ficha comienza con lo que Pablo ha probado y contado.
+
+3
+00:00:31,300 --> 00:00:37,900
+Después, valoraciones de terceros y un informe que reúne varias fuentes.
+
+4
+00:00:37,900 --> 00:00:44,500
+Cada informe cita sus fuentes, junto al horario y los enlaces del sitio.
+
+5
+00:00:50,300 --> 00:00:55,700
+Cada lista ofrece sus propios filtros.
+
+6
+00:00:55,700 --> 00:01:00,300
+También pueden verse solo los sitios comentados en X.
+
+7
+00:01:21,300 --> 00:01:27,100
+Pablo envía a su asistente el enlace de su tuit.
+
+8
+00:01:27,700 --> 00:01:33,700
+El asistente identifica los sitios y completa sus fichas.
+
+9
+00:01:33,699 --> 00:01:38,899
+El tuit queda publicado en la ficha del restaurante.
+
+10
+00:01:44,399 --> 00:01:49,599
+En la web se puede buscar por zona, tipo de sitio o tuits.
+
+11
+00:01:56,699 --> 00:02:01,299
+Una vez instalada, funciona como cualquier aplicación.
+
+12
+00:02:14,599 --> 00:02:20,999
+El asistente consulta Dónde comer y recomienda sitios de Pablo.
+

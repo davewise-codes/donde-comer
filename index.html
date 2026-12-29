@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de restaurantes</title>
+<meta name="claude:search" content="Mapa a pantalla completa con casi tres mil restaurantes de España, Portugal e Italia seleccionados por un aficionado a la gastronomía, organizados por listas de provincias. Buscas un sitio, plato o pueblo, eliges una lista o tocas un punto y ves qué pedir, quién lo recomienda y cómo llegar. Estilo minimalista en blanco y negro con un acento rojo.">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="mapa" aria-label="Mapa de restaurantes"></div>
+
+<header class="cab">
+  <div class="autor">
+    <button id="autor" class="firma" aria-expanded="false" aria-controls="tarjeta" aria-label="Sobre Pablo Briones">
+      <img src="img/autor.jpg" alt="" width="32" height="32">
+    </button>
+    <a class="marca" href="#">Dónde comer<small>Pablo Briones</small></a>
+    <div class="tarjeta" id="tarjeta" hidden>
+      <img src="img/autor.jpg" alt="Pablo Briones" width="56" height="56">
+      <p><b>Pablo Briones</b>Pasión por la gastronomía. Todos los sitios de este mapa son selección suya.</p>
+      <a href="https://x.com/Pbrionesmqz" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg>@pbrionesmqz</a>
+      <a href="https://www.google.com/maps/contrib/105424017881461043892" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Sus listas en Google Maps</a>
+    </div>
+  </div>
+  <input id="q" type="search" placeholder="Buscar" aria-label="Buscar sitio, plato o lugar" autocomplete="off">
+</header>
+
+<aside class="hoja" id="hoja">
+  <nav class="grupos" id="grupos" aria-label="Filtros"></nav>
+  <div class="cuerpo" id="cuerpo"><p class="cargando" id="cargando">Cargando…</p></div>
+</aside>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

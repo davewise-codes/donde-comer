@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escenas del vídeo</title>
+<style>
+  :root { --ink: #111; --gris: #8a8a8a; --linea: #ececec; --acento: #e5322d }
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: #fff; color: var(--ink); font: 28px/1.4 "Helvetica Neue", Helvetica, sans-serif }
+  section { display: none; height: 100vh; align-items: center; justify-content: center }
+  section:target { display: flex }
+
+  /* Flujo: Google Maps → importación → web */
+  .flujo { display: flex; align-items: center; gap: 48px }
+  .nodo { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 300px; text-align: center }
+  .icono { display: grid; place-items: center; width: 150px; height: 150px; border-radius: 40px; background: #f4f4f4 }
+  .icono svg { width: 64px; height: 64px }
+  .icono img { width: 150px; height: 150px; border-radius: 50% }
+  .nodo b { font-size: 34px; font-weight: 600 }
+  .nodo span { color: var(--gris); font-size: 24px; margin-top: -12px }
+  .flecha { width: 140px; height: 2px; background: #cfcfcf; position: relative; margin-bottom: 90px }
+  .flecha::after { content: ""; position: absolute; right: -2px; top: -7px; border: 8px solid transparent; border-left: 12px solid #cfcfcf }
+
+  /* Hoja de cálculo */
+  .hoja { border: 1px solid #e2e2e2; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 40px rgb(0 0 0 / .06) }
+  .barra { display: flex; gap: 10px; padding: 18px 22px; border-bottom: 1px solid #e2e2e2; background: #fafafa }
+  .barra i { width: 14px; height: 14px; border-radius: 50%; background: #e0e0e0 }
+  .barra span { margin-left: 16px; color: var(--gris); font-size: 20px }
+  table { border-collapse: collapse; font-size: 22px }
+  th, td { padding: 14px 22px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); text-align: left; white-space: nowrap }
+  th { color: var(--gris); font-weight: 500; background: #fafafa }
+  td.edit { outline: 3px solid var(--acento); outline-offset: -3px }
+  td.chef { color: var(--acento) }
+
+  /* Asistente */
+  .chat { width: 1100px; display: flex; flex-direction: column; gap: 28px }
+  .yo { align-self: flex-end; max-width: 780px; padding: 24px 30px; border-radius: 30px 30px 8px 30px; background: #f2f2f2 }
+  .herr { align-self: flex-start; display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 1px solid #e2e2e2; border-radius: 22px; color: var(--gris); font-size: 21px }
+  .herr i { width: 10px; height: 10px; border-radius: 50%; background: var(--acento) }
+  .ia { align-self: flex-start; max-width: 860px }
+  .enlace { color: var(--gris) }
+
+  /* Coste */
+  .coste { text-align: center }
+  .coste .cifra { font-size: 220px; font-weight: 700; letter-spacing: -.04em; line-height: 1 }
+  .coste p { margin: 16px 0 0; font-size: 36px }
+  .coste small { display: block; margin-top: 54px; color: var(--gris); font-size: 26px }
+</style>
+</head>
+<body>
+
+<section id="flujo">
+  <div class="flujo">
+    <div class="nodo">
+      <div class="icono"><svg viewBox="0 0 24 24"><path fill="#111" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></div>
+      <b>Google Maps</b><span>Tus listas, como siempre</span>
+    </div>
+    <div class="flecha"></div>
+    <div class="nodo">
+      <div class="icono"><svg viewBox="0 0 24 24"><path fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg></div>
+      <b>Cada día</b><span>Se importan los cambios</span>
+    </div>
+    <div class="flecha"></div>
+    <div class="nodo">
+      <div class="icono"><img src="../img/autor.jpg" alt=""></div>
+      <b>Dónde comer</b><span>La web, actualizada</span>
+    </div>
+  </div>
+</section>
+
+<section id="hoja">
+  <div class="hoja">
+    <div class="barra"><i></i><i></i><i></i><span>restaurantes.csv</span></div>
+    <table>
+      <tr><th>nombre</th><th>zona</th><th>localidad</th><th>plato</th><th>recomienda</th></tr>
+      <tr><td>Agarimo taberna</td><td>Madrid</td><td>Madrid</td><td></td><td></td></tr>
+      <tr><td>Bar Tortilla</td><td>Castellón</td><td>Castellón</td><td>Tortilla</td><td></td></tr>
+      <tr><td>Casa Conrado &amp; Suárez</td><td>Asturias</td><td>Oviedo</td><td></td><td></td></tr>
+      <tr><td>Los Chicos Fábrica de Patatas Bravas</td><td>Madrid</td><td>Madrid</td><td>Bravas</td><td></td></tr>
+      <tr><td>Primeria Selection</td><td>Málaga</td><td>Marbella</td><td></td><td class="chef">Dani García</td></tr>
+      <tr><td>Restaurante El Pescador de Tazones</td><td>Asturias</td><td>Villaviciosa</td><td class="edit">Pescado del día</td><td class="chef">Nacho Manzano</td></tr>
+      <tr><td>Restaurante Marinetto</td><td>Paradas de carretera</td><td>Chauchina</td><td>Bacalao</td><td></td></tr>
+      <tr><td>TASCA LA FARMACIA</td><td>Madrid</td><td>Madrid</td><td>Conejo escabechado</td><td></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="asistente">
+  <div class="chat">
+    <div class="yo">Añade este sitio a la lista de Granada. Hay que pedir el remojón. <span class="enlace">maps.app.goo.gl/…</span></div>
+    <div class="herr"><i></i>restaurantes · añadir_restaurante</div>
+    <div class="ia">Hecho. Lo he añadido a la lista de Granada, con el remojón como plato recomendado. Aparecerá en el mapa en unos minutos.</div>
+  </div>
+</section>
+
+<section id="coste">
+  <div class="coste">
+    <div class="cifra">0 €</div>
+    <p>al mes de alojamiento</p>
+    <small>Solo el dominio: unos 10 € al año</small>
+  </div>
+</section>
+
+<!-- Dos formas de usarla -->
+<section id="roles">
+  <div class="roles">
+    <div class="rol">
+      <img src="../img/autor.jpg" alt="">
+      <b>Pablo</b>
+      <p>Añade sitios, corrige datos y escribe reseñas.</p>
+      <span>Acceso privado</span>
+    </div>
+    <div class="rol">
+      <div class="todos"><i></i><i></i><i></i></div>
+      <b>Cualquier persona</b>
+      <p>Pregunta dónde comer y recibe tus recomendaciones.</p>
+      <span>Solo consulta</span>
+    </div>
+  </div>
+</section>
+
+<!-- Pablo dicta una reseña -->
+<section id="admin">
+  <div class="ventana">
+    <div class="cabeza">Asistente<span class="conector"><i class="rojo"></i>Dónde comer · administración</span></div>
+    <div class="chat">
+      <div class="yo dicta"><span class="mic"></span>Guarda esta reseña de Agarimo, en Madrid:<span class="lineas"><i style="width:96%"></i><i style="width:88%"></i><i style="width:92%"></i><i style="width:60%"></i></span></div>
+      <div class="herr"><i></i>escribir_resena</div>
+      <div class="ia">He guardado tu reseña en la ficha de Agarimo. Aparecerá en el mapa en unos minutos.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Cualquiera pregunta -->
+<section id="publico">
+  <div class="ventana">
+    <div class="cabeza">Asistente<span class="conector"><i></i>Dónde comer</span></div>
+    <div class="chat">
+      <div class="yo">Este fin de semana estoy en Oviedo. ¿Qué sitios recomienda Pablo Briones?</div>
+      <div class="herr"><i></i>Consultando el mapa de Pablo</div>
+      <div class="ia">Pablo tiene siete sitios en Oviedo. Entre ellos:
+        <ul><li><b>Casa Conrado &amp; Suárez</b></li><li><b>La Corte de Pelayo</b></li><li><b>Casa Ramón</b></li><li><b>Sidrería La Ferrería</b></li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- Contrastar con fuentes de confianza -->
+<section id="fuentes">
+  <div class="ventana">
+    <div class="cabeza">Asistente<span class="conector"><i></i>Dónde comer</span></div>
+    <div class="chat">
+      <div class="yo">¿Alguno de esos sitios aparece en la Guía Michelin o en la Guía Repsol?</div>
+      <div class="herr"><i></i>fuentes_de_confianza</div>
+      <div class="pasos"><span>Consultando guide.michelin.com</span><span>Consultando guiarepsol.com</span></div>
+      <div class="ia">Lo compruebo solo en las fuentes que Pablo considera fiables, y te indico de dónde sale cada dato.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .roles { display: flex; gap: 60px }
+  .rol { width: 520px; padding: 56px 48px; border-radius: 36px; background: #f6f6f6; text-align: center }
+  .rol img { width: 120px; height: 120px; border-radius: 50% }
+  .rol b { display: block; margin-top: 26px; font-size: 40px }
+  .rol p { margin: 14px 0 26px; color: #555; font-size: 28px }
+  .rol span { display: inline-block; padding: 8px 20px; border-radius: 20px; background: #fff; color: var(--gris); font-size: 22px }
+  .todos { display: flex; justify-content: center; height: 120px; align-items: center }
+  .todos i { width: 72px; height: 72px; margin: 0 -10px; border-radius: 50%; background: #d9d9d9; border: 5px solid #f6f6f6 }
+  .todos i:nth-child(2) { background: #bdbdbd } .todos i:nth-child(3) { background: #9e9e9e }
+  .ventana { width: 1240px; border: 1px solid #e6e6e6; border-radius: 28px; overflow: hidden; box-shadow: 0 10px 40px rgb(0 0 0 / .06) }
+  .cabeza { display: flex; justify-content: space-between; padding: 22px 34px; border-bottom: 1px solid #eee; font-weight: 600; font-size: 24px }
+  .conector { display: flex; align-items: center; gap: 10px; color: var(--gris); font-weight: 400; font-size: 21px }
+  .conector i { width: 10px; height: 10px; border-radius: 50%; background: #111 }
+  .conector i.rojo { background: var(--acento) }
+  .ventana .chat { width: auto; padding: 44px 50px 54px }
+  .dicta { display: flex; flex-direction: column; gap: 14px; width: 760px }
+  .mic { width: 22px; height: 22px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 8px rgb(229 50 45 / .15) }
+  .lineas { display: flex; flex-direction: column; gap: 12px }
+  .lineas i { height: 14px; border-radius: 7px; background: #dcdcdc }
+  .ia ul { margin: 12px 0 0; padding-left: 30px }
+  .ia li { margin: 6px 0 }
+  .pasos { display: flex; flex-direction: column; gap: 8px; color: var(--gris); font-size: 22px }
+  .pasos span::before { content: "·  " }
+</style>
+
+<!-- Carga inicial: de dónde sale la información -->
+<section id="carga">
+  <div class="carga">
+    <div class="fuentes-col">
+      <div class="f"><img src="../img/autor.jpg" alt=""><div><b>Tu experiencia</b><span>Listas, notas y tuits</span></div></div>
+      <div class="f"><i><svg viewBox="0 0 24 24" width="34" height="34"><path fill="#555" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></i><div><b>Google Maps</b><span>Horario, teléfono, valoraciones</span></div></div>
+      <div class="f"><i><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#555" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg></i><div><b>Webs de cada sitio</b><span>Carta, reservas, fotos</span></div></div>
+      <div class="f"><i><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#555" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z"/><path d="M12 6v13.5"/></svg></i><div><b>Guías y prensa</b><span>Solo fuentes fiables</span></div></div>
+    </div>
+    <div class="flecha"></div>
+    <div class="resultado"><div class="cifra">2.920</div><p>fichas propias</p><small>Una visión única de cada sitio</small></div>
+  </div>
+</section>
+
+<!-- Pablo pasa un tuit a su asistente -->
+<section id="tuit">
+  <div class="ventana">
+    <div class="cabeza">Asistente<span class="conector"><i class="rojo"></i>Dónde comer · administración</span></div>
+    <div class="chat">
+      <div class="yo">Añade este tuit al mapa: <span class="enlace">x.com/pbrionesmqz/status/2137511378751742103</span></div>
+      <div class="herr"><i></i>Leyendo el tuit</div>
+      <div class="ia">Hablas de <b>Casa Delapio</b> y de <b>Cuarenta</b>, en Aranjuez. También mencionas <b>Goma</b>, que aún no está en el mapa. ¿Lo añado?</div>
+      <div class="yo">Sí, añádelo.</div>
+      <div class="herr"><i></i>Completando las fichas</div>
+      <div class="ia">Hecho. Tu tuit ya aparece en las fichas de Casa Delapio y Cuarenta, y he preparado la de Goma para que la revises.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .carga { display: flex; align-items: center; gap: 70px }
+  .fuentes-col { display: flex; flex-direction: column; gap: 26px }
+  .f { display: flex; align-items: center; gap: 26px; width: 620px; padding: 24px 30px; border-radius: 26px; background: #f6f6f6 }
+  .f img, .f i { flex: none; width: 76px; height: 76px; border-radius: 50% }
+  .f i { display: grid; place-items: center; background: #fff; font-style: normal; font-weight: 600; color: #555 }
+  .f b { display: block; font-size: 30px }
+  .f span { color: var(--gris); font-size: 23px }
+  .carga .flecha { margin-bottom: 0 }
+  .resultado { text-align: center; width: 520px }
+  .resultado .cifra { font-size: 170px; font-weight: 700; letter-spacing: -.04em; line-height: 1 }
+  .resultado p { margin: 10px 0 0; font-size: 36px }
+  .resultado small { display: block; margin-top: 30px; color: var(--gris); font-size: 24px }
+  #tuit .chat { gap: 22px; padding-top: 36px; padding-bottom: 40px }
+</style>
+
+<!-- La voz propia: guía de estilo que siguen los asistentes -->
+<section id="voz">
+  <div class="voz">
+    <div class="guia">
+      <span class="fichero">data/voz.md</span>
+      <h2>La voz de “Dónde comer”</h2>
+      <ul>
+        <li>Una selección personal, no una guía.</li>
+        <li>Lo de Pablo, primero y con su nombre.</li>
+        <li>Concreto: platos, producto, quién cocina.</li>
+        <li>Breve. Mejor corto que relleno.</li>
+        <li>Sin fórmulas de guía genérica.</li>
+      </ul>
+    </div>
+    <div class="flecha"></div>
+    <div class="muestra">
+      <small>QUÉ PEDIR</small>
+      <p>Pablo se dejó la carta entera: hojaldres con anchoas y mantequilla, croquetas, empanadillas de pringá con hummus y una dorada entera perfectamente frita.</p>
+      <small>AMBIENTE</small>
+      <p>Junto a la plaza de toros de Aranjuez: barra animada, taberna y comedor. Conviene reservar.</p>
+    </div>
+  </div>
+</section>
+<style>
+  .voz { display: flex; align-items: center; gap: 60px }
+  .guia { width: 640px; padding: 46px 52px; border-radius: 30px; background: #f6f6f6 }
+  .guia .fichero { color: var(--gris); font: 20px ui-monospace, Menlo, monospace }
+  .guia h2 { margin: 14px 0 22px; font-size: 40px }
+  .guia ul { margin: 0; padding: 0; list-style: none }
+  .guia li { padding: 12px 0; border-top: 1px solid #e4e4e4; font-size: 27px }
+  .voz .flecha { margin-bottom: 0 }
+  .muestra { width: 640px }
+  .muestra small { display: block; margin: 26px 0 8px; color: var(--gris); font-size: 18px; font-weight: 600; letter-spacing: .08em }
+  .muestra p { margin: 0; font-size: 28px; line-height: 1.55 }
+</style>
+
+<!-- ===== Rótulos: pantalla vacía con el concepto clave ===== -->
+<section id="r-que">
+  <div class="rot">
+    <h2>Todos los sitios de Pablo, en un mapa</h2>
+    <div class="fila">
+      <div class="n"><div class="pila"><i></i><i></i><i></i></div><b>53 listas</b><span>de Google Maps</span></div>
+      <div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></svg></div><b>Un solo mapa</b><span>2.920 sitios, en web y móvil</span></div>
+    </div>
+    <p>Una selección personal: cada sitio está porque Pablo lo recomienda.</p>
+  </div>
+</section>
+<section id="r-ficha">
+  <div class="rot">
+    <h2>Primero, la experiencia de Pablo</h2>
+    <div class="capas">
+      <div class="capa tuya"><b>Experiencia de Pablo</b><span>Qué pedir, sus notas y sus tuits</span></div>
+      <div class="capa"><b>Datos públicos</b><span>Horario, teléfono, valoraciones y guías</span></div>
+      <div class="capa fina"><b>Fuentes</b><span>Cada dato, con su origen</span></div>
+    </div>
+    <p>La opinión de Pablo y la de terceros nunca se mezclan.</p>
+  </div>
+</section>
+<section id="r-filtros">
+  <div class="rot">
+    <h2>Filtros basados en sus descripciones</h2>
+    <p>Se han extraído de cómo describe Pablo cada sitio, no de una guía estándar.</p>
+    <div class="chips"><span>De barra</span><span>Cuchara</span><span>Asadores</span><span>Tortilla</span><span>Vinos</span><span>Paradas de carretera</span><span class="on">Con tuit de Pablo</span></div>
+  </div>
+</section>
+<section id="r-mantener">
+  <div class="rot">
+    <h2>Una carga inicial y un mantenimiento continuo</h2>
+    <div class="fila dos">
+      <div class="bloque"><small>UNA SOLA VEZ</small><b>Carga inicial</b><span>Listas, tuits e información pública de cada sitio</span></div>
+      <div class="fl"></div>
+      <div class="bloque"><small>DE FORMA CONTINUA</small><b>Asistente de IA</b><span>Incorpora lo nuevo a partir de lo que Pablo ya publica</span></div>
+    </div>
+  </div>
+</section>
+<section id="r-asistente">
+  <div class="rot">
+    <h2>Un asistente de IA conectado al mapa</h2>
+    <div class="fila">
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div><b>ChatGPT, Claude…</b><span>El asistente habitual</span></div>
+      <div class="fl doble"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></svg></div><b>Dónde comer</b><span>Puede consultarlo y completarlo</span></div>
+    </div>
+    <p>No requiere conocimientos técnicos: basta con escribirle como de costumbre.</p>
+  </div>
+</section>
+<section id="r-pasos">
+  <div class="rot">
+    <h2>Cómo se incorpora un sitio nuevo</h2>
+    <div class="fila pasos4">
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M3 4v5M5 4v5M4 9v11M20 4c-1.5 1-2 3-2 6h2v10"/></svg></div><em>1</em><b>Pablo visita un restaurante</b></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.8-6.3L5.4 21H2.3l7.2-8.3L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg></div><em>2</em><b>Publica un tuit sobre él</b></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div><em>3</em><b>Envía el enlace a su asistente</b></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4" stroke-linecap="round"/></svg></div><em>4</em><b>El asistente completa la ficha</b><span>Siempre con las mismas pautas</span></div>
+    </div>
+  </div>
+</section>
+<section id="r-consulta">
+  <div class="rot">
+    <h2>Dos formas de consulta</h2>
+    <div class="fila dos">
+      <div class="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3" stroke-linecap="round"/></svg><b>La web</b><span>En el navegador o instalada en el móvil como una aplicación</span></div>
+      <div class="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><b>Un asistente de IA</b><span>ChatGPT, Claude u otro, conectado a Dónde comer</span></div>
+    </div>
+  </div>
+</section>
+<section id="r-instalar">
+  <div class="rot">
+    <h2>Cómo instalarla en el móvil</h2>
+    <div class="fila dos">
+      <div class="bloque lista"><b>iPhone</b><ol><li>Abrir la web en Safari</li><li>Tocar <u>Compartir</u></li><li>Elegir <u>Añadir a pantalla de inicio</u></li></ol></div>
+      <div class="bloque lista"><b>Android</b><ol><li>Abrir la web en Chrome</li><li>Tocar el menú <u>⋮</u></li><li>Elegir <u>Instalar aplicación</u></li></ol></div>
+    </div>
+  </div>
+</section>
+<section id="r-supuesto">
+  <div class="rot">
+    <h2>Cada vez más personas preguntan a su IA</h2>
+    <div class="fila">
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div><b>“¿Dónde comer en Oviedo?”</b><span>Una pregunta habitual</span></div>
+    </div>
+    <p>Por eso Dónde comer puede añadirse como fuente en ChatGPT, Claude u otros asistentes.</p>
+  </div>
+</section>
+<section id="r-conectar">
+  <div class="rot">
+    <h2>Cómo conectarlo a un asistente</h2>
+    <div class="fila pasos4">
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div><em>1</em><b>Abrir los ajustes del asistente</b><span>Apartado de conectores</span></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div><em>2</em><b>Añadir Dónde comer</b><span>Con su dirección web</span></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div><em>3</em><b>Preguntar como siempre</b><span>Dónde comer, qué pedir…</span></div>
+    </div>
+  </div>
+</section>
+<section id="r-respuestas">
+  <div class="rot">
+    <h2>Las respuestas proceden de la selección de Pablo</h2>
+    <div class="fila">
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></div><b>Una pregunta</b><span>“¿Dónde comer en Oviedo?”</span></div><div class="fl"></div>
+      <div class="n"><img src="../img/autor.jpg" alt=""><b>La selección de Pablo</b><span>Listas, notas y tuits</span></div><div class="fl"></div>
+      <div class="n"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4" stroke-linecap="round"/></svg></div><b>Una respuesta</b><span>Con sus recomendaciones</span></div>
+    </div>
+    <p>Información genuina: la experiencia de Pablo, no reseñas anónimas.</p>
+  </div>
+</section>
+<style>
+  .rot { display: flex; flex-direction: column; align-items: center; text-align: center }
+  .rot h2 { margin: 0 0 80px; font-size: 72px; font-weight: 600; letter-spacing: -.02em }
+  .rot p { margin: 64px 0 0; color: #666; font-size: 34px }
+  .rot h2 + p { margin: -50px 0 70px }
+  .rot .fila { display: flex; align-items: center; gap: 40px }
+  .rot .n { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 320px }
+  .rot .ic { display: grid; place-items: center; width: 150px; height: 150px; border-radius: 40px; background: #f4f4f4; color: #111 }
+  .rot .ic svg { width: 66px; height: 66px }
+  .rot .n img { width: 150px; height: 150px; border-radius: 50% }
+  .rot .n b { font-size: 34px; font-weight: 600 }
+  .rot .n span { margin-top: -8px; color: var(--gris); font-size: 25px }
+  .rot .n em { margin-top: -6px; font-style: normal; color: var(--acento); font-weight: 700; font-size: 26px }
+  .rot .pila { position: relative; width: 150px; height: 150px }
+  .rot .pila i { position: absolute; width: 118px; height: 118px; border-radius: 32px; background: #ececec; border: 4px solid #fff }
+  .rot .pila i:nth-child(1) { left: 0; top: 0 } .rot .pila i:nth-child(2) { left: 16px; top: 16px; background: #e2e2e2 } .rot .pila i:nth-child(3) { left: 32px; top: 32px; background: #d6d6d6 }
+  .rot .fl { width: 110px; height: 2px; background: #cfcfcf; position: relative; margin-bottom: 70px }
+  .rot .fl::after { content: ""; position: absolute; right: -2px; top: -7px; border: 8px solid transparent; border-left: 12px solid #cfcfcf }
+  .rot .fl.doble::before { content: ""; position: absolute; left: -2px; top: -7px; border: 8px solid transparent; border-right: 12px solid #cfcfcf }
+  .pasos4 { gap: 24px !important } .pasos4 .n { width: 260px } .pasos4 .fl { width: 60px }
+  .capas { display: flex; flex-direction: column; gap: 18px; width: 900px }
+  .capa { display: flex; justify-content: space-between; align-items: baseline; padding: 34px 44px; border-radius: 28px; background: #f4f4f4; font-size: 30px }
+  .capa b { font-size: 38px } .capa span { color: #666 }
+  .capa.tuya { background: #111; color: #fff } .capa.tuya span { color: #bbb }
+  .capa.fina { background: none; border: 2px dashed #ddd }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 1300px }
+  .chips span { padding: 16px 32px; border: 2px solid #e4e4e4; border-radius: 40px; font-size: 32px }
+  .chips .on { background: #111; border-color: #111; color: #fff }
+  .bloque { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 560px; padding: 50px 46px; border-radius: 34px; background: #f6f6f6 }
+  .bloque svg { width: 70px; height: 70px; color: #111 }
+  .bloque small { color: var(--acento); font-weight: 700; letter-spacing: .1em; font-size: 20px }
+  .bloque b { font-size: 44px }
+  .bloque span { color: #666; font-size: 28px; line-height: 1.4 }
+  .fila.dos .fl { margin-bottom: 0 }
+  .bloque.lista { align-items: flex-start; text-align: left }
+  .bloque ol { margin: 8px 0 0; padding-left: 40px; font-size: 32px; line-height: 1.9 }
+  .bloque u { text-decoration: none; font-weight: 600 }
+</style>
+</body>
+</html>

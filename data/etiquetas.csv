@@ -1,0 +1,21 @@
+id,nombre,grupo,palabras
+desayuno,Desayuno,momento,desayuno;esmorzar;churrería;churreria;churros;cafetería;cafeteria;café;croissant;tostas
+aperitivo,Aperitivo,momento,aperitivo;vermut;vermú;gilda
+barra,De barra,casa,bar ;taberna;tasca;cervecería;cerveceria;tapas;pintxos;bodega;bodegón;bodegas
+casa-de-comidas,Casa de comidas,casa,casa de comidas;fonda;mesón;meson
+carretera,De carretera,casa,venta;área;area de servicio;hostal;km;parada
+sidreria,Sidrería,casa,sidrería;sidreria;sagardotegia
+playa,Junto al mar,casa,chiringuito;playa;puerto;pescador;marinero
+vinos,Vinos,casa,enoteca;vinoteca;vinos;wine;vino
+asador,Brasa,plato,asador;parrilla;brasa;brasas;grill;chuletón;chuleton;txuleta
+marisco,Marisco,plato,marisquería;marisqueria;marisco;mariscos;pulpería;pulpo;ostras;ostrería
+pescado,Pescado,plato,pescado;bacalao;merluza;rodaballo;sardinas;espetos;atún
+arroces,Arroces,plato,arrocería;arroceria;arroz;arroces;paella
+tortilla,Tortilla,plato,tortilla
+bocadillos,Bocadillos,plato,bocata;bocatas;bocadillo;bifana;bifanas;sande;mollete;molllete;francesinha
+cuchara,Cuchara,plato,cocido;fabada;callos;guiso;potaje;fabes;gazpachos manchegos;tripa
+cordero,Asados,plato,cabrito;cochinillo;cordero;lechazo;torreznos
+pizza,Pizza,plato,pizzeria;pizzería;pizza;pizzas
+pasta,Pasta,plato,trattoria;osteria;locanda;pasta;spaghetti;rigatoni;linguini;fetuccini;ragú;orecchiette;oreccchiette
+dulce,Dulce,plato,pastelería;pasteleria;bombonería;heladería;heladeria;churros;torta;postre
+fuera,Cocina de fuera,plato,japonés;japones;sushi;ramen;chino;china;chifa;taco;tacos;mexicano;peruano;thai;coreano;india;izakaya
