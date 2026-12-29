@@ -31,6 +31,9 @@ en toda España, el fichero del mapa (unos 2 GB) va en Cloudflare R2 (gratis has
 - `https://donde-comer.web-v3.workers.dev/mcp`: consulta, para cualquiera.
 - `https://donde-comer.web-v3.workers.dev/admin/<clave>`: administración, solo Pablo (la clave no se publica).
 
+Los cambios hechos desde el asistente se guardan en Cloudflare KV y se ven al momento. Para tenerlos en el
+repositorio: `scripts/datos.sh bajar` y commit. Para publicar cambios hechos a mano en `data/`: `scripts/datos.sh subir`.
+
 **En local:**
 
 Necesita Node 18 o superior; no hay que instalar nada más.

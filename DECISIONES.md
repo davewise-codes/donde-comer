@@ -78,8 +78,11 @@ en la ficha, firmadas.
   que pegar un enlace como conector, sin cuentas ni contraseñas. Quien tenga el enlace puede editar, así que no se
   comparte; si se filtra, se cambia la clave (`npx wrangler secret put ADMIN_CLAVE`) y el enlace anterior deja de
   funcionar. Si hiciera falta más seguridad, el siguiente paso es OAuth con un código por email.
-- Cada cambio queda como un commit en GitHub ("Mapa: editar_sitio …"): se puede revisar y deshacer. El Worker escribe con
-  un token de GitHub limitado al contenido de este repositorio, y la Action "Publicar" despliega la web en un minuto o dos.
+- Los cambios se guardan en Cloudflare KV (gratis, sin tarjeta) y se ven al momento, en la web y en el MCP público.
+  Cada cambio guarda antes una copia de lo que había (las últimas 30), y la herramienta `deshacer` la recupera.
+  Se descartó guardarlos como commits en GitHub: exigía dos tokens y una Action para volver a publicar.
+- KV es la fuente de verdad de lo publicado; `data/` en el repositorio es una copia. `scripts/datos.sh bajar` trae lo
+  último para hacer commit, y `scripts/datos.sh subir` publica lo editado a mano o importado.
 - Las herramientas son las mismas en local y en el Worker (`mcp/herramientas.mjs`); solo cambia dónde se guardan los datos.
 
 ## Coste de alojamiento

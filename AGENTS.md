@@ -39,7 +39,8 @@ y sin servicios externos en tiempo de ejecución**.
 | `mapa/fuentes/` | Tipografía de los rótulos del mapa (solo alfabeto latino). |
 | `mcp/herramientas.mjs`, `mcp/nucleo.mjs` | Herramientas del MCP y protocolo, sin dependencias de Node. |
 | `mcp/servidor.mjs` | Servidor MCP local por stdin/stdout. Por defecto público (solo lectura); con `--admin`, también escribe en `data/`. |
-| `worker.mjs`, `wrangler.jsonc` | Cloudflare Worker: la web, el MCP público en `/mcp` y el de administración en `/admin/<clave>` (guarda en GitHub). |
+| `worker.mjs`, `wrangler.jsonc` | Cloudflare Worker: la web, los datos (desde KV), el MCP público en `/mcp` y el de administración en `/admin/<clave>`. |
+| `scripts/datos.sh` | Sincroniza `data/` con los datos publicados en KV (`bajar` / `subir`). |
 | `data/etiquetas.csv` | Vocabulario de filtros de Pablo: id, nombre visible, grupo y palabras para el etiquetado automático. |
 | `data/voz.md` | La voz del mapa: cómo se escribe. La lee el asistente antes de redactar. |
 | `data/fuentes.csv` | Fuentes de confianza (guías, críticos) con las que el asistente puede contrastar. |

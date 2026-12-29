@@ -1,9 +1,9 @@
 {
-  // Web + MCP en Cloudflare Workers. Desplegar: npx wrangler deploy (o la GitHub Action "Publicar").
-  // Secretos (npx wrangler secret put …): ADMIN_CLAVE y GITHUB_TOKEN. Ver worker.mjs.
+  // Web + datos + MCP en Cloudflare Workers. Desplegar: npx wrangler deploy
+  // Secreto: ADMIN_CLAVE (npx wrangler secret put ADMIN_CLAVE). Datos: scripts/datos.sh. Ver worker.mjs.
   "name": "donde-comer",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/mcp", "/admin/*"] },
-  "vars": { "REPO": "davewise-codes/donde-comer", "RAMA": "main" }
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/mcp", "/admin/*", "/data/*"] },
+  "kv_namespaces": [{ "binding": "DATOS", "id": "bf578196922344649084b5fef5c32c5e" }]
 }
