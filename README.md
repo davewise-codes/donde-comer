@@ -27,6 +27,12 @@ en toda España, el fichero del mapa (unos 2 GB) va en Cloudflare R2 (gratis has
 
 ## Conectar el MCP
 
+**Desde ChatGPT, Claude u otro asistente (sin instalar nada):** añade un conector personalizado con la dirección
+- `https://donde-comer.web-v3.workers.dev/mcp`: consulta, para cualquiera.
+- `https://donde-comer.web-v3.workers.dev/admin/<clave>`: administración, solo Pablo (la clave no se publica).
+
+**En local:**
+
 Necesita Node 18 o superior; no hay que instalar nada más.
 
 ```sh

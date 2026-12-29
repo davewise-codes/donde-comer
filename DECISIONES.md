@@ -42,8 +42,8 @@ asistente de IA puede consultar, y Pablo lo mantiene hablando con ese asistente.
 |---|---|---|
 | Qué hace | Dicta sitios nuevos, correcciones y reseñas largas | Pregunta dónde comer y recibe recomendaciones de la selección de Pablo |
 | Herramientas | Las públicas, más `anadir_sitio`, `editar_sitio`, `escribir_resena`, `quitar_sitio`, `leer_web_oficial`, `etiquetar`, `editar_etiquetas`, `editar_fuentes` | `buscar_sitios`, `ver_sitio`, `ver_listas`, `ver_etiquetas`, `fuentes_de_confianza` (solo lectura) |
-| Acceso | Privado: OAuth con la cuenta de Pablo | Abierto, con límite de peticiones |
-| Dónde | Conector propio en Claude o ChatGPT | Conector público (Claude) o aplicación de ChatGPT |
+| Acceso | Dirección secreta: `https://<dominio>/admin/<clave>` | Abierto: `https://<dominio>/mcp` |
+| Dónde | Conector personalizado en Claude o ChatGPT (o local: `node mcp/servidor.mjs --admin`) | Conector personalizado en cualquier asistente compatible con MCP |
 
 **Fuentes de confianza.** `data/fuentes.csv` es una lista corta de guías y críticos que Pablo considera fiables
 (de partida: Guía Michelin, Guía Repsol, The World's 50 Best y Gambero Rosso; él la completa). El servidor no copia
@@ -74,10 +74,13 @@ en la ficha, firmadas.
 
 **Seguridad.**
 - El modo público no tiene herramientas de escritura: aunque alguien lo intente, el servidor no las ofrece.
-- El de administración exige identificarse (OAuth); en el Worker, solo la cuenta de Pablo obtiene permiso.
-- Cada cambio queda como un commit en GitHub: se puede revisar y deshacer.
-- Hoy los dos modos funcionan en local (`node mcp/servidor.mjs` y `node mcp/servidor.mjs --admin`). Falta
-  llevarlos a un Worker de Cloudflare con transporte HTTP y OAuth para que funcionen desde el móvil y desde ChatGPT.
+- El de administración está en una dirección secreta (`/admin/<clave>`). Se eligió por sencillez: Pablo solo tiene
+  que pegar un enlace como conector, sin cuentas ni contraseñas. Quien tenga el enlace puede editar, así que no se
+  comparte; si se filtra, se cambia la clave (`npx wrangler secret put ADMIN_CLAVE`) y el enlace anterior deja de
+  funcionar. Si hiciera falta más seguridad, el siguiente paso es OAuth con un código por email.
+- Cada cambio queda como un commit en GitHub ("Mapa: editar_sitio …"): se puede revisar y deshacer. El Worker escribe con
+  un token de GitHub limitado al contenido de este repositorio, y la Action "Publicar" despliega la web en un minuto o dos.
+- Las herramientas son las mismas en local y en el Worker (`mcp/herramientas.mjs`); solo cambia dónde se guardan los datos.
 
 ## Coste de alojamiento
 
