@@ -61,7 +61,7 @@
     if (!r.nombre || !isFinite(lat) || !isFinite(lng) || r.estado) return null;   // 'retirado' o 'cerrado'
     const fs = fuentes(r);
     return {
-      ...r, lat, lng, zid: slug(r.zona), fuentes: fs, voces: new Set(fs.filter((f) => f.tipo === 'voz').map((f) => f.nombre)).size, gtop: googleTop(r), tags: (r.etiquetas ?? '').split(';').filter(Boolean),
+      ...r, lat, lng, zid: slug(r.zona), fuentes: fs, voces: new Set([...fs.filter((f) => f.tipo === 'voz').map((f) => f.nombre), ...leerCriticas(r.criticas).map((c) => c.fuente)]).size, gtop: googleTop(r), tags: (r.etiquetas ?? '').split(';').filter(Boolean),
       busca: slug([r.nombre, r.localidad, r.zona, r.plato, r.recomienda, r.nota, r.cocina, r.descripcion, r.tuits, r.informe].join(' ')),
       maps: r.maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.nombre}, ${r.localidad || r.zona}`)}`,
     };
@@ -221,6 +221,17 @@
       ${mes ? `<p class="notas-fecha">Valoraciones de terceros, consultadas en ${esc(mes)}</p>` : ''}`;
   }
 
+  // Críticas firmadas de terceros: cita breve, quién la firma, nota, año y enlace. Nunca se mezclan con lo de Pablo.
+  const CRIT = ['fuente', 'autor', 'nota', 'escala', 'fecha', 'url', 'titular'];
+  const leerCriticas = (v) => String(v ?? '').split('\n').filter(Boolean).map((l) => Object.fromEntries(l.split('|').map((x, i) => [CRIT[i], x])));
+  function criticas(r) {
+    const cs = leerCriticas(r.criticas);
+    if (!cs.length) return '';
+    return `<div class="criticas"><h3>Qué dicen otros</h3>${cs.map((c) => `<blockquote class="critica">
+      ${c.titular ? `<p>“${esc(c.titular)}”</p>` : ''}
+      <a href="${url(c.url)}" target="_blank" rel="noopener">${esc([c.autor, c.fuente].filter(Boolean).join(' · '))}${c.nota ? ` · <b>${esc(c.nota)}${c.escala ? `/${esc(c.escala)}` : ''}</b>` : ''}${c.fecha ? ` · ${/^\d{4}$/.test(c.fecha) ? 'hasta ' : ''}${esc(c.fecha.slice(0, 4))}` : ''}</a></blockquote>`).join('')}</div>`;
+  }
+
   // Informe: apartados "## Título" con texto; el de fuentes se muestra como enlaces discretos.
   // Solo se enlaza lo que sea http(s): un "javascript:" en el CSV no debe poder ejecutarse.
   const url = (u) => (/^https?:\/\//i.test(String(u ?? '').trim()) ? esc(String(u).trim()) : '#');
@@ -263,6 +274,7 @@
             <a href="${url(u)}" target="_blank" rel="noopener">${esc(AUTOR)} en X · ${esc(new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }))}</a></blockquote>`; }).join('')}
         ${r.resena ? `<div class="resena">${r.resena.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}<p class="firma-resena">${esc(AUTOR)}</p></div>` : ''}
         ${notas(r)}
+        ${criticas(r)}
         ${r.informe ? informe(r) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
         ${r.tags.length ? `<p class="tags">${r.tags.map((t) => `<a href="#${esc(r.zid)}" data-f="${esc(t)}">${esc(st.etiquetas.get(t) ?? t)}</a>`).join('')}</p>` : ''}
         <div class="datos">

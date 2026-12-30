@@ -3,11 +3,11 @@
 // (worker.mjs, que guarda cada cambio como commit en GitHub).
 //
 // almacen: { leer(nombre) -> texto, escribir(nombre, texto) }, con nombres de data/ ("restaurantes.csv", "voz.md"…).
-import { AUTOR, parsear, slug, km, lista, PUNT, puntuaciones, tuits, enlaces, publico, crearPublicas, INSTRUCCIONES_PUBLICAS } from './nucleo.mjs';
+import { AUTOR, parsear, slug, km, lista, PUNT, puntuaciones, CRIT, criticas, tuits, enlaces, publico, crearPublicas, INSTRUCCIONES_PUBLICAS } from './nucleo.mjs';
 
 export function crearHerramientas(almacen, { admin = false } = {}) {
   const SITIOS = { fichero: 'restaurantes.csv', columnas: ['id', 'nombre', 'zona', 'grupo', 'localidad', 'lat', 'lng', 'cocina', 'precio', 'imprescindible', 'plato', 'recomienda', 'nota', 'resena', 'direccion', 'maps_url', 'foto', 'anadido', 'estado',
-    'descripcion', 'web', 'instagram', 'telefono', 'reservas', 'horario', 'enlaces', 'etiquetas', 'puntuaciones', 'tuits', 'informe'] };
+    'descripcion', 'web', 'instagram', 'telefono', 'reservas', 'horario', 'enlaces', 'etiquetas', 'puntuaciones', 'tuits', 'informe', 'criticas'] };
   const FUENTES = { fichero: 'fuentes.csv', columnas: ['nombre', 'tipo', 'ambito', 'url', 'notas'] };
   const ETIQUETAS = { fichero: 'etiquetas.csv', columnas: ['id', 'nombre', 'grupo', 'palabras'] };
 
@@ -145,6 +145,15 @@ export function crearHerramientas(almacen, { admin = false } = {}) {
         resenas: { type: 'number', description: 'Número de reseñas, si se ve.' },
         url: { type: 'string' },
       }, required: ['fuente', 'nota', 'url'] } },
+    criticas: { type: 'array', description: 'Reseñas firmadas de terceros que has leído: críticos, blogs con criterio, prensa, tuits o posts de Instagram de otras personas. Cada una con su enlace; el titular es una cita literal y corta. Se actualizan por URL: las demás se conservan. Una crítica negativa también se cita.',
+      items: { type: 'object', properties: {
+        fuente: { type: 'string', description: 'Medio o web. Ej.: "Dime un restaurante", "Observación Gastronómica", "El País", "X", "Instagram".' },
+        autor: { type: 'string', description: 'Quién la firma.' },
+        nota: { type: 'string' }, escala: { type: 'string', description: 'Ej.: "10", "7".' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD o AAAA.' },
+        url: { type: 'string' },
+        titular: { type: 'string', description: 'Frase literal y breve de la reseña (máx. 160 caracteres).' },
+      }, required: ['fuente', 'url'] } },
   };
 
   // Convierte los argumentos de la herramienta al formato del CSV, validando etiquetas.
@@ -161,7 +170,12 @@ export function crearHerramientas(almacen, { admin = false } = {}) {
       f.puntuaciones = [...previas, ...a.puntuaciones.map((p) => ({ ...p, fecha: hoy() }))]
         .map((p) => PUNT.map((k) => String(p[k] ?? '').replace(/[|\n]/g, ' ')).join('|')).join('\n');
     }
-    delete f._previas;
+    if (a.criticas) {
+      for (const c of a.criticas) if (!esUrl(c.url)) throw new Error(`URL de crítica no válida: ${c.url}`);
+      const previas = criticas(a._previasCriticas).filter((p) => !a.criticas.some((n) => n.url === p.url));
+      f.criticas = [...previas, ...a.criticas].map((c) => CRIT.map((k) => String(c[k] ?? '').replace(/[|\n]/g, ' ').slice(0, k === 'titular' ? 160 : 300)).join('|')).join('\n');
+    }
+    delete f._previas; delete f._previasCriticas;
     if (a.enlaces) f.enlaces = a.enlaces.map((e) => `${e.titulo}|${e.url}`).join('\n');
     if (a.etiquetas) {
       const validas = leer(ETIQUETAS).map((e) => e.id), malas = a.etiquetas.filter((e) => !validas.includes(e));
@@ -192,7 +206,7 @@ export function crearHerramientas(almacen, { admin = false } = {}) {
       async run({ id, ...cambios }) {
         const rs = leer(SITIOS), r = rs.find((x) => x.id === id);
         if (!r) throw new Error(`No hay ningún sitio con id ${id}.`);
-        Object.assign(r, aFila({ ...cambios, _previas: r.puntuaciones })); guardar(SITIOS, rs);
+        Object.assign(r, aFila({ ...cambios, _previas: r.puntuaciones, _previasCriticas: r.criticas })); guardar(SITIOS, rs);
         return { editado: r };
       },
     },

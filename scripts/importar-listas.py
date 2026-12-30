@@ -20,9 +20,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 LISTAS, DATOS = RAIZ / "data/listas.csv", RAIZ / "data/restaurantes.csv"
 COLUMNAS = ["id", "nombre", "zona", "grupo", "localidad", "lat", "lng", "cocina", "precio",
             "imprescindible", "plato", "recomienda", "nota", "resena", "direccion", "maps_url", "foto", "anadido", "estado",
-            "descripcion", "web", "instagram", "telefono", "reservas", "horario", "enlaces", "etiquetas", "puntuaciones", "tuits", "informe"]
+            "descripcion", "web", "instagram", "telefono", "reservas", "horario", "enlaces", "etiquetas", "puntuaciones", "tuits", "informe", "criticas"]
 MANUALES = ["cocina", "precio", "imprescindible", "plato", "foto", "resena", "descripcion", "web",
-            "instagram", "telefono", "reservas", "horario", "enlaces", "etiquetas", "puntuaciones", "tuits", "informe"]
+            "instagram", "telefono", "reservas", "horario", "enlaces", "etiquetas", "puntuaciones", "tuits", "informe", "criticas"]
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
 
 

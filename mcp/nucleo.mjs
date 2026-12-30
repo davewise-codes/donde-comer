@@ -26,6 +26,9 @@ export const lista = (v) => String(v ?? '').split(/[;\n]/).map((x) => x.trim()).
 // enlaces: una línea por enlace, "Título|URL".
 // puntuaciones: una línea por fuente, "Fuente|nota|escala|reseñas|URL|fecha".
 export const PUNT = ['fuente', 'nota', 'escala', 'resenas', 'url', 'fecha'];
+// criticas: reseñas firmadas de terceros (críticos, blogs, prensa), una por línea, "Fuente|autor|nota|escala|fecha|URL|titular".
+export const CRIT = ['fuente', 'autor', 'nota', 'escala', 'fecha', 'url', 'titular'];
+export const criticas = (v) => String(v ?? '').split('\n').filter(Boolean).map((l) => Object.fromEntries(l.split('|').map((x, i) => [CRIT[i], x || undefined])));
 export const puntuaciones = (v) => String(v ?? '').split('\n').filter(Boolean).map((l) => Object.fromEntries(l.split('|').map((x, i) => [PUNT[i], x || undefined])));
 // tuits: una línea por tuit de Pablo sobre el sitio, "fecha|URL|texto".
 export const tuits = (v) => String(v ?? '').split('\n').filter(Boolean).map((l) => { const [fecha, url, ...t] = l.split('|'); return { fecha, url, texto: t.join('|').replace(/\\n/g, '\n') }; });
@@ -45,6 +48,7 @@ export const publico = (r, conResena = false) => ({
   pablo_en_x: r.tuits ? tuits(r.tuits) : undefined,
   informe: r.informe ? (conResena ? r.informe : undefined) : undefined,
   puntuaciones_de_terceros: r.puntuaciones ? puntuaciones(r.puntuaciones) : undefined,
+  criticas_de_terceros: r.criticas ? criticas(r.criticas) : undefined,
   direccion: r.direccion || undefined, como_llegar: r.maps_url || undefined,
 });
 

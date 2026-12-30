@@ -129,13 +129,18 @@ h1 { margin: 16px 0 2px; font-size: 34px; line-height: 1.05; letter-spacing: -.0
 .notas-fecha { font-size: 12px; color: var(--gris); margin: 6px 0 0 !important }
 
 /* Tuits de Pablo */
+.criticas { margin-top: 20px }
+.critica { margin: 10px 0 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--linea); font-size: 15px; line-height: 1.5 }
+.critica p { margin: 0 0 4px }
+.critica a { font-size: 13px; color: var(--gris); text-decoration: none }
+.critica a b { color: var(--ink); font-weight: 600 }
 .tuit { margin: 18px 0 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--ink); font-size: 15px; line-height: 1.55 }
 .tuit p { margin: 0 0 6px }
 .tuit a { font-size: 13px; color: var(--gris); text-decoration: none }
 
 /* Informe */
 .informe { margin-top: 18px }
-.informe h3 { margin: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris) }
+.informe h3, .criticas h3 { margin: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris) }
 .informe p { margin: 0 0 8px; font-size: 15px; line-height: 1.6 }
 .informe .fuentes { margin-top: 14px; font-size: 12px; color: var(--gris); line-height: 1.6 }
 .informe .fuentes a { color: var(--gris) }

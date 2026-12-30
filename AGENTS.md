@@ -51,7 +51,7 @@ y sin servicios externos en tiempo de ejecución**.
 
 ## Columnas del CSV
 
-`id, nombre, zona, grupo, localidad, lat, lng, cocina, precio, imprescindible, plato, recomienda, nota, resena, direccion, maps_url, foto, anadido, estado, descripcion, web, instagram, telefono, reservas, horario, enlaces, etiquetas, puntuaciones, tuits, informe`
+`id, nombre, zona, grupo, localidad, lat, lng, cocina, precio, imprescindible, plato, recomienda, nota, resena, direccion, maps_url, foto, anadido, estado, descripcion, web, instagram, telefono, reservas, horario, enlaces, etiquetas, puntuaciones, tuits, informe, criticas`
 
 - `zona`: la lista a la que pertenece (provincia, país o "Paradas de carretera"). `grupo`: España, Portugal, Italia o Paradas de carretera.
 - `plato`: qué pedir. `recomienda`: chef que lo recomienda (sale en rojo). `nota`: comentario corto. `resena`: reseña larga de Pablo, con párrafos.
@@ -61,6 +61,7 @@ y sin servicios externos en tiempo de ejecución**.
 - `puntuaciones`: una línea por fuente, `Fuente|nota|escala|reseñas|URL|fecha` (Google Maps 4,6/5, TheFork 9,2/10, Michelin Bib Gourmand…). Son de terceros y caducan: siempre con enlace y fecha.
 - `tuits`: tuits de Pablo sobre el sitio, una línea por tuit, `fecha|URL|texto` (los saltos de línea del tuit, como `\n` literal).
 - `informe`: mini informe con apartados `## Título` (ver `data/voz.md`) y un apartado final `## Fuentes` con URLs.
+- `criticas`: reseñas firmadas de terceros (críticos, blogs con criterio, prensa, tuits de otros), una por línea, `Fuente|autor|nota|escala|fecha|URL|titular`. El titular es una cita literal y breve. Se muestran en "Qué dicen otros", separadas de lo de Pablo, y cuentan como voz en el filtro "Reseña de varias fuentes".
 - `etiquetas`: ids de `data/etiquetas.csv` separados por `;`. Son los filtros de cada lista. `scripts/etiquetar.py` propone etiquetas a los sitios que no tienen; lo puesto a mano no se toca.
 - `imprescindible`: prevista, aún sin uso.
 - El importador conserva lo editado a mano (`plato`, `cocina`, `precio`…) al volver a importar.
