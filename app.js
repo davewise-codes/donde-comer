@@ -17,7 +17,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const num = (n) => n.toLocaleString('es-ES');
+  const num = (n) => Number(n).toLocaleString('es-ES', { useGrouping: 'always' });
   const movil = () => matchMedia('(max-width: 760px)').matches;
 
   const st = { datos: [], etiquetas: new Map(), r: { v: 'inicio' }, eje: 'sitios', f: { sitios: new Set(), platos: new Set() }, fZona: null, cat: 0, unidad: null };
@@ -305,7 +305,7 @@
   // sitio al pedirla, y para buscar, la lista de nombres y el trozo de resumen del plato elegido.
   const PR = { indice: null, nombres: null, json: new Map() };
   const pj = (ruta) => { if (!PR.json.has(ruta)) PR.json.set(ruta, fetch(`data/precios/${ruta}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)); return PR.json.get(ruta); };
-  const eur = (n) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
+  const eur = (n) => `${Number(n).toLocaleString('es-ES', { useGrouping: 'always', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
   const mesAnio = (f) => new Date(f).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
   const UNI = { racion: 'ración', media: 'media', tapa: 'tapa', pintxo: 'pintxo', unidad: 'unidad', kg: 'kg', '100g': '100 g', persona: 'por persona', copa: 'copa', botella: 'botella', menu: 'menú', otro: '' };
 
@@ -347,7 +347,7 @@
     `<div class="titular${grande ? ' grande' : ''}">${atras ? `<button class="atras" data-atras aria-label="Volver">${ICONO.atras}</button>` : ''}<h1>${esc(t)}</h1>` +
     (filtro ? `<button class="icono${filtros().size ? ' activo' : ''}" data-abrir-filtros aria-label="Filtrar">${ICONO.filtro}${filtros().size ? `<i>${filtros().size}</i>` : ''}</button>` : '') + '</div>';
   // Debajo: los filtros activos y, al final, el recuento (es su consecuencia)
-  const activos = (cuenta) => `<div class="activos"><div class="chips">${[...filtros()].map((f) => `<button class="chip" data-quitar="${esc(f)}">${esc(nombreF(f))}${ICONO.cruz(12)}</button>`).join('')}</div><span class="cuenta">${cuenta}</span></div>`;
+  const activos = (cuenta) => (filtros().size ? `<div class="chips">${[...filtros()].map((f) => `<button class="chip" data-quitar="${esc(f)}">${esc(nombreF(f))}${ICONO.cruz(12)}</button>`).join('')}</div>` : '') + `<p class="cuenta">${cuenta}</p>`;
   const fila = (attr, izq, der) => `<button class="fila" ${attr}><span>${izq}</span>${der}</button>`;
   const mayus = (s) => s[0].toUpperCase() + s.slice(1);
 
