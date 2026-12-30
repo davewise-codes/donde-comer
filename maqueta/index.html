@@ -11,7 +11,7 @@
 /* MAQUETA de navegación con el mapa y los datos reales. No es la app. */
 :root { --bg: #fff; --ink: #111; --gris: #8a8a8a; --linea: #ececec; --suave: #f4f4f4; --acento: #e5322d;
   --fuente: "Helvetica Neue", Helvetica, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --panel: 500px; --sombra: 0 1px 10px rgb(0 0 0 / .09); --sel: #ebebeb }
+  --panel: 560px; --sombra: 0 1px 10px rgb(0 0 0 / .09); --sel: #ebebeb }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none }
 body { background: #ddd; color: var(--ink); font: 16px/1.45 var(--fuente) }
@@ -34,8 +34,8 @@ ul { list-style: none; margin: 0; padding: 0 }
 .pildora img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover }
 .pildora b { font-size: 16px; line-height: 1.1; text-align: left }
 .pildora b small { display: block; font-weight: 400; font-size: 12px; color: var(--gris) }
-.modo { display: flex; gap: 2px; padding: 4px; width: 270px }
-.modo button { flex: 1; height: 40px; border: 0; border-radius: 20px; background: none; color: var(--gris); font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 7px }
+.modo { display: flex; gap: 2px; padding: 4px }
+.modo button { flex: none; min-width: max-content; padding: 0 16px; height: 40px; border: 0; border-radius: 20px; background: none; color: var(--gris); font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 7px }
 .modo button[aria-pressed=true] { background: var(--sel); color: var(--ink); font-weight: 600 }
 .modo svg, .lupa svg { flex: none }
 .hueco { flex: 1; pointer-events: none }
@@ -110,11 +110,11 @@ svg.linea { width: 100%; height: auto; display: block; margin-top: 8px; overflow
 .campo { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 24px; font-size: 16px; background: var(--bg) }
 #busqueda .cuerpo { padding: 0 4px }
 /* Panel de filtros: flota sobre la tarjeta, translúcido. Categorías abajo, opciones encima. */
-#filtros { left: 24px; top: 126px; width: calc(var(--panel) - 48px); display: grid; grid-template-columns: 200px 1fr; border-radius: 18px; overflow: hidden;
+#filtros { left: 24px; top: 126px; width: calc(var(--panel) - 48px); display: grid; grid-template-columns: 170px 1fr; border-radius: 18px; overflow: hidden;
   background: rgb(255 255 255 / .82); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 32px rgb(0 0 0 / .14); border: 1px solid rgb(0 0 0 / .05); transform: translateY(-6px) }
 #filtros .cats { display: flex; flex-direction: column; align-items: stretch; height: auto; padding: 8px; border-radius: 0; background: rgb(0 0 0 / .03); box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none }
 #filtros .cats .carril { flex-direction: column; overflow: visible; mask-image: none }
-#filtros .cats .carril button { text-align: left; padding: 12px; border-radius: 10px; letter-spacing: .06em; white-space: normal }
+#filtros .cats .carril button { text-align: left; padding: 12px; border-radius: 10px; letter-spacing: .08em }
 #filtros .opciones button { letter-spacing: .05em }
 #filtros .cats .carril button[aria-pressed=true] { background: var(--bg) }
 #filtros .cats .carril button i { position: static; display: inline-block; margin: 0 0 1px 6px; vertical-align: middle }
@@ -122,7 +122,7 @@ svg.linea { width: 100%; height: auto; display: block; margin-top: 8px; overflow
 #filtros .opciones { max-height: 60dvh; padding: 8px 44px 8px 8px; border-radius: 0; background: none; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none }
 .opciones, .cats { border-radius: 18px; background: rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 24px rgb(0 0 0 / .12); border: 1px solid rgb(0 0 0 / .05) }
 .opciones { max-height: 46dvh; overflow-y: auto; padding: 10px 8px }
-.opciones button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #555 }
+.opciones button { white-space: nowrap; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #555 }
 .opciones button[aria-pressed=true] { color: var(--ink); font-weight: 600; background: rgb(0 0 0 / .05) }
 .opciones button[aria-pressed=true]::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink) }
 .cats { display: flex; align-items: center; height: 52px; padding: 0 4px 0 8px; border-radius: 26px }
@@ -274,12 +274,26 @@ const centro = (rs) => [rs.reduce((a, r) => a + +r.lng, 0) / rs.length, rs.reduc
 const st = { eje: 'sitios', f: { sitios: new Set(), platos: new Set() }, ruta: [], cat: 0 };
 const GRUPOS = ['España', 'Portugal', 'Italia', 'Paradas de carretera'];
 const TIPOS = { plato: ['entrante', 'principal', 'postre'], vino: ['vino'], bebida: ['cerveza', 'bebida', 'cafe'], menu: ['menu'] };
-let ZONAS_PRECIO = [];   // listas con algún sitio con carta
+let ZONAS_PRECIO = [];
+// Familias de cocina: en el CSV hay 369 valores distintos; en la app habría que normalizarlos en origen.
+const FAMILIAS = [
+  ['tradicional', 'Tradicional y regional', /españ|castell|galleg|asturian|andaluz|vasc|catal|c[aá]ntabr|mancheg|valencian|extreme|madrile|mallorquin|canari|riojan|aragon|navarr|murcian|leones|mediterr|casera|tradicional|mercado|regional|sidrer|cocido|montañ|cordobes|ibéric|temporada/],
+  ['marisco', 'Pescado y marisco', /maris|pescad|cevich|pulper/],
+  ['tapas', 'Tapas y bares', /tapa|pintx|petisc|\bbar\b|cafeter|taberna|bodega|vermut|cervecer|vinoteca/],
+  ['brasa', 'Asador y brasa', /asador|parrilla|brasa|carne|grill|steak|barbacoa|pollo|filete/],
+  ['arroces', 'Arroces', /arroz|arroc|paella/],
+  ['alta', 'Alta cocina', /alta cocina|autor|creativ|vanguard|degustaci|estrella|contempor/],
+  ['italiana', 'Italiana y pizza', /italian|napolitan|roman|pizz|toscan|venecian|sicilian|pasta|ligur|emilian|piamont|lombard|apul|sard|trattor|osteri|milanes/],
+  ['portuguesa', 'Portuguesa', /portugu|lisboet|alentej|minh|tasca|madeir/],
+  ['mundo', 'Del mundo', /japon|sushi|chin|asi[aá]t|indi|thai|tailand|peruan|mexic|corean|vietnam|libanes|marroqu|fusi|argentin|nikkei|ramen|frances|internacional|hamburgues/],
+  ['dulce', 'Dulces y desayunos', /pasteler|helader|churrer|dulce|desayun|chocolat/],
+];   // listas con algún sitio con carta
 const FILTROS = {
   sitios: () => [
-    ['Selección de Pablo', [['chefs', 'Recomendado por chefs'], ['tuit', 'Con tuit de Pablo']]],
-    ['Qué dicen otros', [['voces', 'Reseña de varias fuentes'], ['critica', 'Con crítica firmada'], ['google', 'Google 4,5+ · más de 900']]],
-    ['Precio', [['p25', 'Hasta 25 € por persona'], ['p50', 'De 25 a 50 €'], ['p51', 'Más de 50 €'], ['menu', 'Con menú del día']]],
+    ['Cocina', FAMILIAS.map(([k, t]) => [`c:${k}`, t])],
+    ['Precio', [['p25', 'Hasta 25 €'], ['p50', '25–50 €'], ['p51', 'Más de 50 €'], ['menu', 'Menú del día']]],
+    ['Opiniones', [['voces', 'Varias fuentes'], ['critica', 'Crítica firmada'], ['google', 'Google 4,5+ (+900)']]],
+    ['Pablo', [['chefs', 'Lo recomiendan chefs'], ['tuit', 'Con tuit de Pablo']]],
   ],
   platos: () => [
     ['Tipo', [['t:plato', 'Platos'], ['t:vino', 'Vinos'], ['t:bebida', 'Cervezas, cafés y bebidas'], ['t:menu', 'Menús']]],
@@ -290,7 +304,7 @@ const filtros = () => st.f[st.eje];
 const nombreF = (k) => FILTROS[st.eje]().flatMap(([, fs]) => fs).find(([x]) => x === k)?.[1] ?? k;
 const cumple = (r) => {
   const p = D.indice[r.id]?.orientativo, g = (r.puntuaciones || '').split('\n').some((l) => { const [f, n, , k] = l.split('|'); return /^google/i.test(f) && parseFloat(n?.replace(',', '.')) >= 4.5 && +k > 900; });
-  const t = { chefs: !!r.recomienda, tuit: !!r.tuits, critica: !!r.criticas, voces: !!r.criticas || (r.informe.split('## Fuentes')[1] || '').split('\n').filter((l) => l.startsWith('- ')).length >= 3, google: g,
+  const t = { ...Object.fromEntries(FAMILIAS.map(([k, , re]) => [`c:${k}`, re.test(`${r.cocina} ${r.etiquetas}`.toLowerCase())])), chefs: !!r.recomienda, tuit: !!r.tuits, critica: !!r.criticas, voces: !!r.criticas || (r.informe.split('## Fuentes')[1] || '').split('\n').filter((l) => l.startsWith('- ')).length >= 3, google: g,
     p25: p && p[1] <= 25, p50: p && p[0] >= 20 && p[1] <= 55, p51: p && p[0] > 50, menu: !!D.indice[r.id]?.menu_dia };
   // Dentro de un mismo grupo (p. ej. los precios) basta con uno; entre grupos, todos.
   return FILTROS.sitios().every(([, fs]) => { const on = fs.filter(([k]) => st.f.sitios.has(k)); return !on.length || on.some(([k]) => t[k]); });
