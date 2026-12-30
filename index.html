@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapa de restaurantes</title>
-<meta name="claude:search" content="Mapa a pantalla completa con casi tres mil restaurantes de España, Portugal e Italia seleccionados por un aficionado a la gastronomía, organizados por listas de provincias. Buscas un sitio, plato o pueblo, eliges una lista o tocas un punto y ves qué pedir, quién lo recomienda y cómo llegar. Estilo minimalista en blanco y negro con un acento rojo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dónde comer · Pablo Briones</title>
+<meta name="claude:search" content="Mapa a pantalla completa con casi tres mil restaurantes de España, Portugal e Italia seleccionados por un aficionado a la gastronomía, organizados por listas de provincias, y los precios de sus cartas con su histórico. Eliges entre explorar sitios o platos y vinos, buscas, filtras y ves qué pedir, quién lo recomienda, cuánto cuesta y cómo llegar. Estilo minimalista en blanco y negro con un acento rojo.">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,28 +17,41 @@
 <body>
 <div id="mapa" aria-label="Mapa de restaurantes"></div>
 
+<!-- Cabecera: quién (abre el menú), qué se explora (modo) y, a la derecha, buscar -->
 <header class="cab">
-  <div class="autor">
-    <button id="autor" class="firma" aria-expanded="false" aria-controls="tarjeta" aria-label="Sobre Pablo Briones">
-      <img src="img/autor.jpg" alt="" width="32" height="32">
-    </button>
-    <a class="marca" href="#">Dónde comer<small>Pablo Briones</small></a>
-    <div class="tarjeta" id="tarjeta" hidden>
-      <img src="img/autor.jpg" alt="Pablo Briones" width="56" height="56">
-      <p><b>Pablo Briones</b>Pasión por la gastronomía. Todos los sitios de este mapa son selección suya.</p>
-      <a href="https://x.com/Pbrionesmqz" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg>@pbrionesmqz</a>
-      <a href="https://www.google.com/maps/contrib/105424017881461043892" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Sus listas en Google Maps</a>
-    </div>
+  <button class="burbuja pildora" id="abrir-menu" aria-haspopup="true" aria-controls="menu" aria-label="Sobre Dónde comer">
+    <img src="img/autor.jpg" alt="" width="40" height="40"><b>Dónde comer<small>Pablo Briones</small></b>
+  </button>
+  <div class="burbuja modo" id="modo" role="group" aria-label="Qué explorar">
+    <button data-eje="sitios" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Sitios</button>
+    <button data-eje="platos" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M3 3v8a2 2 0 0 0 2 2M17 21V3c2 1 4 4 4 8h-4"/></svg>Platos y vinos</button>
   </div>
-  <input id="q" type="search" placeholder="Buscar" aria-label="Buscar sitio, plato o lugar" autocomplete="off">
+  <div class="hueco"></div>
+  <button class="burbuja lupa" id="abrir-busqueda" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Sitio, lugar, plato o vino</span></button>
 </header>
 
+<!-- Tarjeta: panel a la izquierda en escritorio; hoja inferior de tres alturas en móvil -->
 <aside class="hoja" id="hoja">
-  <nav class="grupos" id="grupos" aria-label="Filtros"></nav>
-  <div class="cuerpo" id="cuerpo"><p class="cargando" id="cargando">Cargando…</p></div>
+  <div class="asa" id="asa" aria-hidden="true"></div>
+  <div class="cuerpo" id="cuerpo"><p class="vacio">Cargando…</p></div>
 </aside>
+
+<div class="capa" id="capa"></div>
+<nav class="modal" id="menu" aria-label="Sobre Dónde comer">
+  <div class="quien">
+    <img src="img/autor.jpg" alt="Pablo Briones" width="56" height="56">
+    <p><b>Pablo Briones</b>Pasión por la gastronomía. Todos los sitios de este mapa son selección suya; lo de otros (guías, críticos, cartas) va siempre con su fuente.</p>
+  </div>
+  <a class="fila" href="https://x.com/Pbrionesmqz" target="_blank" rel="noopener"><span>En X</span><small>@pbrionesmqz</small></a>
+  <a class="fila" href="https://www.google.com/maps/contrib/105424017881461043892" target="_blank" rel="noopener"><span>Sus listas en Google Maps</span><small>↗</small></a>
+  <button class="fila" id="copiar-mcp"><span>Pregúntale a tu asistente</span><small>Copiar conector</small></button>
+  <p class="ayuda" id="ayuda-mcp" hidden></p>
+</nav>
+<div class="modal" id="busqueda" role="dialog" aria-label="Buscar">
+  <input class="campo" id="q" type="search" placeholder="Sitio, lugar, plato o vino" aria-label="Buscar sitio, lugar, plato o vino" autocomplete="off" enterkeyhint="search">
+  <div class="cuerpo" id="resultados"></div>
+</div>
+<div class="modal" id="filtros" role="dialog" aria-label="Filtros"></div>
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>

@@ -1,112 +1,193 @@
-/* Minimalista: blanco, negro y un único acento. */
+/* Minimalista: blanco, negro, grises y un único acento rojo (lo recomendado por chefs). */
 :root {
   --bg: #fff;
   --ink: #111;
   --gris: #8a8a8a;
   --linea: #ececec;
+  --suave: #f4f4f4;
+  --sel: #ebebeb;        /* seleccionado: gris claro, no negro */
   --acento: #e5322d;
+  --panel: 560px;        /* ancho del panel en escritorio (igual que PANEL en app.js) */
+  --sombra: 0 1px 10px rgb(0 0 0 / .09);
+  --vidrio: rgb(255 255 255 / .82);
   --fuente: "Helvetica Neue", Helvetica, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
-* { box-sizing: border-box; min-width: 0 }
-html, body { height: 100%; margin: 0 }
-body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--fuente); overflow: hidden }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none }
+body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--fuente) }
 a { color: inherit }
 button, input { font: inherit; color: inherit }
+button { cursor: pointer }
+ul { list-style: none; margin: 0; padding: 0 }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
 
-#mapa { position: fixed; inset: 0 }
-
-/* Cabecera flotante */
-.cab { position: fixed; z-index: 10; top: 0; left: 0; right: 0; display: flex; gap: 12px; align-items: center; padding: max(14px, env(safe-area-inset-top)) 16px 14px; pointer-events: none }
-.cab > * { pointer-events: auto }
-/* Autoría: discreta, siempre a mano */
-.autor { position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 4px 16px 4px 4px; border-radius: 24px; background: var(--bg); box-shadow: 0 1px 8px rgb(0 0 0 / .08) }
-.firma { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer }
-.firma img { display: block; width: 40px; height: 40px; border-radius: 50% }
-.marca { display: flex; flex-direction: column; font-weight: 700; font-size: 16px; line-height: 1.15; letter-spacing: -.01em; text-decoration: none }
-.marca small { font-weight: 400; font-size: 13px; color: var(--gris); letter-spacing: 0 }
-.tarjeta { position: absolute; top: 56px; left: 0; width: 280px; padding: 18px; border-radius: 18px; background: var(--bg); box-shadow: 0 4px 24px rgb(0 0 0 / .12); z-index: 5 }
-.tarjeta img { width: 56px; height: 56px; border-radius: 50% }
-.tarjeta p { margin: 10px 0 12px; color: var(--gris); font-size: 14px }
-.tarjeta b { display: block; color: var(--ink); font-size: 16px }
-.tarjeta a { display: flex; align-items: center; gap: 10px; height: 40px; text-decoration: none; font-size: 15px }
-.tarjeta a:hover { color: var(--acento) }
-.tarjeta svg { width: 18px; height: 18px; fill: currentColor }
-#q { margin-left: auto; width: min(320px, 50vw); height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--bg); font-size: 16px; box-shadow: 0 1px 8px rgb(0 0 0 / .08) }
-#q:focus { outline: none; box-shadow: 0 0 0 1.5px var(--ink) }
-
-/* Hoja de contenido: panel a la izquierda en escritorio, abajo en móvil */
-.hoja { position: fixed; left: 16px; top: 80px; bottom: 16px; width: 440px; display: flex; flex-direction: column; background: var(--bg); border-radius: 18px; box-shadow: 0 2px 20px rgb(0 0 0 / .08); overflow: hidden }
-.grupos { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--linea) }
-.grupos .sep { flex-basis: 100%; height: 0 }
-.grupos .filtro { height: 30px; padding: 0 12px; font-size: 13px; border: 1px solid var(--linea) }
-.grupos .filtro[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
-.grupos .filtro i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--acento); vertical-align: 1px }
-.grupos button { flex: none; height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: none; color: var(--gris); font-size: 15px; cursor: pointer }
-.grupos button[aria-pressed=true] { color: var(--ink); background: #f3f3f3 }
-.cuerpo { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 8px 12px 24px 20px; overscroll-behavior: contain }
-
-/* Barra de scroll discreta (como en Naia): sin carril, siempre reservada para que nada se mueva al aparecer */
+/* Barra de scroll discreta: sin carril */
 * { scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / .18) transparent }
 *::-webkit-scrollbar { width: 8px; height: 8px }
 *::-webkit-scrollbar-track { background: transparent }
 *::-webkit-scrollbar-thumb { background: rgb(0 0 0 / .18); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box }
-*::-webkit-scrollbar-thumb:hover { background-color: rgb(0 0 0 / .28) }
 
-h1 { margin: 16px 0 2px; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; font-weight: 700 }
+/* ---------- Mapa ---------- */
+#mapa { position: fixed; inset: 0 }
+.en-platos #mapa canvas { filter: grayscale(1) brightness(1.05) }
+.pin { padding: 4px 9px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 0 0 2px #fff }
+.maplibregl-ctrl-group { border-radius: 14px !important; box-shadow: var(--sombra) !important }
+.maplibregl-ctrl-attrib { font-size: 11px; background: rgb(255 255 255 / .7) !important }
+
+/* ---------- Cabecera: quién (menú), modo y, a la derecha, buscar ---------- */
+.cab { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; gap: 10px; align-items: center; padding: max(12px, env(safe-area-inset-top)) 12px 12px; pointer-events: none }
+.cab > * { pointer-events: auto }
+.hueco { flex: 1; pointer-events: none }
+.burbuja { height: 48px; border: 0; border-radius: 24px; background: var(--bg); box-shadow: var(--sombra); white-space: nowrap }
+.pildora { display: flex; align-items: center; gap: 10px; padding: 4px 16px 4px 4px }
+.pildora img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover }
+.pildora b { font-size: 16px; line-height: 1.1; text-align: left; letter-spacing: -.01em }
+.pildora b small { display: block; font-weight: 400; font-size: 12px; color: var(--gris); letter-spacing: 0 }
+.modo { display: flex; gap: 2px; padding: 4px }
+.modo button { flex: none; min-width: max-content; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: none; color: var(--gris); font-size: 15px; display: flex; align-items: center; gap: 7px }
+.modo button[aria-pressed=true] { background: var(--sel); color: var(--ink); font-weight: 600 }
+.modo svg, .lupa svg { flex: none }
+.lupa { display: flex; align-items: center; gap: 8px; width: 340px; padding: 0 16px; color: var(--gris); text-align: left }
+
+/* ---------- Tarjeta ---------- */
+.hoja { position: fixed; z-index: 20; top: 72px; left: 12px; bottom: 12px; width: calc(var(--panel) - 24px); display: flex; flex-direction: column; background: var(--bg); border-radius: 18px; box-shadow: var(--sombra); overflow: hidden }
+.asa { display: none }
+.cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 32px; scrollbar-gutter: stable }
+
+/* Fila del título: volver en la misma línea, fija al desplazarse; filtro a la derecha */
+.titular { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: 0 -20px; padding: 14px 20px 8px; background: var(--bg) }
+.titular h1 { flex: 1; margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; overflow-wrap: anywhere }
+.titular.grande h1 { font-size: 30px }
+.atras { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: -8px; border: 0; border-radius: 50%; background: none }
+.atras:hover { background: var(--suave) }
+.icono { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 50%; background: none }
+.icono:hover, .icono.activo { background: var(--suave) }
+.icono i { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: #fff; font: 600 10px/16px var(--fuente); font-style: normal }
+/* Debajo: filtros activos y el recuento, a la derecha */
+.activos { display: flex; align-items: center; gap: 10px; min-height: 34px; margin: 0 0 6px }
+.activos .chips { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none }
+.activos .chips::-webkit-scrollbar { display: none }
+.activos .cuenta { flex: none; margin-left: auto; color: var(--gris); font-size: 14px; white-space: nowrap }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 12px; border: 0; border-radius: 999px; background: var(--sel); font-size: 13px; white-space: nowrap }
+.chip svg { flex: none; display: block; color: var(--gris) }
+
+h3 { margin: 22px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris) }
 .sub { margin: 0 0 12px; color: var(--gris); font-size: 15px }
-.volver { margin: 8px 0 0; padding: 6px 0; border: 0; background: none; color: var(--gris); font-size: 15px; cursor: pointer }
+.donde { margin: -2px 0 0; color: var(--gris); font-size: 14px }
+.donde a { color: inherit; text-decoration: underline; text-decoration-color: #ccc; text-underline-offset: 3px }
+.vacio { color: var(--gris); padding-top: 16px }
+.fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--linea); background: none; text-align: left; font-size: 16px; text-decoration: none; color: var(--ink) }
+.fila:hover { color: var(--acento) }
+.fila > span { overflow-wrap: anywhere }
+.fila > small { flex: none; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums }
+.fila > b { flex: none; font-weight: 600 }
+.fila.vacia { color: #bbb }
+.linea2 { display: block; color: var(--gris); font-size: 14px }
+.punto { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--acento); vertical-align: middle }
+.rejilla { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px }
 
-/* Listas (las de su Linktree) */
-.listas { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 20px }
-.listas a { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; text-decoration: none; break-inside: avoid; border-bottom: 1px solid var(--linea) }
-.listas span { color: var(--gris); font-variant-numeric: tabular-nums; font-size: 14px }
-.listas a:hover { color: var(--acento) }
-
-/* Sitios */
-.sitios { list-style: none; margin: 0; padding: 0 }
-.sitios button { display: block; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--linea); background: none; text-align: left; cursor: pointer }
-.sitios b { display: block; font-weight: 600 }
-.sitios small { color: var(--gris); font-size: 14px }
-.sitios .chef b::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--acento); vertical-align: middle }
-.mas { color: var(--gris); font-size: 14px; padding-top: 10px }
+/* Plato: el agregado */
+.cifra { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px }
+.cifra b { font-size: 44px; letter-spacing: -.03em; line-height: 1 }
+.cifra span { color: var(--gris) }
+.sube { display: inline-block; margin-top: 2px; padding: 3px 9px; border-radius: 999px; background: var(--suave); font-size: 13px }
+svg.linea { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible }
+.barras li { display: grid; grid-template-columns: minmax(0, 1fr) 2fr 64px; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px }
+.barras i { height: 8px; border-radius: 4px; background: var(--ink) }
+.barras b { text-align: right }
+.unidades { display: flex; gap: 6px; margin: 4px 0 8px; overflow-x: auto; scrollbar-width: none }
+.unidades button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 999px; background: none; font-size: 13px }
+.unidades button[aria-pressed=true] { background: var(--sel); border-color: var(--sel); font-weight: 600 }
 
 /* Ficha */
-.ficha h1 { margin-top: 18px }
+.ficha .titular { margin-top: 0 }
+.acciones { display: flex; gap: 8px; margin: 12px 0 4px; overflow-x: auto; scrollbar-width: none }
+.acciones::-webkit-scrollbar { display: none }
+.acciones a { flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--suave); font-size: 14px; text-decoration: none; white-space: nowrap }
+.acciones a.prin { background: var(--ink); color: #fff }
 .ficha p { margin: 0 0 6px }
 .ficha .pide { font-size: 18px; margin-top: 16px }
 .ficha .recom { color: var(--acento) }
 .resena { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linea); font-size: 16px; line-height: 1.6 }
 .resena p { margin: 0 0 12px }
 .firma-resena { color: var(--gris); font-size: 14px }
-.ficha .dir { color: var(--gris); font-size: 14px; margin-top: 14px }
-.ir { display: inline-flex; align-items: center; height: 46px; margin-top: 18px; padding: 0 22px; border-radius: 23px; background: var(--ink); color: var(--bg); font-weight: 600; text-decoration: none }
-.cargando, .vacio { color: var(--gris); padding-top: 16px }
+#muestra .fila { font-size: 15px; padding: 9px 0 }
 
-/* Controles del mapa, discretos */
-.maplibregl-ctrl-group { border-radius: 14px !important; box-shadow: 0 1px 8px rgb(0 0 0 / .08) !important }
-.maplibregl-ctrl-attrib { font-size: 11px; background: rgb(255 255 255 / .7) !important }
-.maplibregl-ctrl-top-right { top: 70px }
+/* ---------- Capas: menú, búsqueda (cajón derecho) y filtros ---------- */
+.capa { position: fixed; z-index: 50; inset: 0; background: rgb(0 0 0 / .2); opacity: 0; pointer-events: none; transition: opacity .2s }
+.capa.abierta { opacity: 1; pointer-events: auto }
+.capa.clara { background: none }
+.modal { position: fixed; z-index: 60; background: var(--bg); box-shadow: 0 10px 40px rgb(0 0 0 / .2); transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s; opacity: 0; pointer-events: none }
+.modal:not(.abierta) { visibility: hidden; transition: transform .28s, opacity .2s, visibility 0s .28s }
+.modal.abierta { opacity: 1; pointer-events: auto; transform: none !important }
+#menu { top: 68px; left: 12px; width: 340px; border-radius: 16px; padding: 8px; transform: translateY(-8px) }
+#menu .quien { display: flex; gap: 12px; padding: 10px 10px 12px }
+#menu .quien img { flex: none; width: 56px; height: 56px; border-radius: 50% }
+#menu .quien p { margin: 0; color: var(--gris); font-size: 14px }
+#menu .quien b { display: block; color: var(--ink); font-size: 16px }
+#menu .fila { padding: 12px 10px; border-bottom: 0; border-radius: 10px }
+#menu .fila:hover { background: var(--suave); color: var(--ink) }
+#menu .ayuda { margin: 4px 10px 8px; color: var(--gris); font-size: 13px; overflow-wrap: anywhere }
+#menu .ayuda b { color: var(--ink); font-weight: 600 }
+#busqueda { top: 0; right: 0; bottom: 0; width: 420px; padding: max(12px, env(safe-area-inset-top)) 16px 16px; display: flex; flex-direction: column; transform: translateX(30px) }
+.campo { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 24px; font-size: 16px; background: var(--bg) }
+.campo:focus { outline: none }
+#busqueda .cuerpo { padding: 0 4px }
 
+/* Filtros. Escritorio: desplegable vertical bajo el icono (grupos a la izquierda, opciones a la derecha). */
+#filtros { left: 24px; top: 126px; width: calc(var(--panel) - 48px); display: grid; grid-template-columns: 170px 1fr; border-radius: 18px; overflow: hidden;
+  background: var(--vidrio); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 32px rgb(0 0 0 / .14); border: 1px solid rgb(0 0 0 / .05); transform: translateY(-6px) }
+#filtros .cats { display: flex; flex-direction: column; padding: 8px; background: rgb(0 0 0 / .03) }
+#filtros .carril { display: flex; flex-direction: column }
+#filtros .carril button { position: relative; padding: 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); white-space: nowrap }
+#filtros .carril button[aria-pressed=true] { background: var(--bg); color: var(--ink); font-weight: 600 }
+#filtros .carril button i { display: inline-block; width: 5px; height: 5px; margin: 0 0 1px 6px; border-radius: 50%; background: var(--ink); vertical-align: middle }
+#filtros .cerrar { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none }
+#filtros .opciones { max-height: 60dvh; overflow-y: auto; padding: 8px 44px 8px 8px }
+#filtros .opciones button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: #555; white-space: nowrap }
+#filtros .opciones button[aria-pressed=true] { color: var(--ink); font-weight: 600; background: rgb(0 0 0 / .05) }
+#filtros .opciones button[aria-pressed=true]::after { content: ''; flex: none; width: 6px; height: 6px; margin-left: 12px; border-radius: 50%; background: var(--ink) }
+
+/* ---------- Móvil: burbujas compactas y hoja inferior de tres alturas ---------- */
 @media (max-width: 760px) {
-  .hoja { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 46%; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom) }
-  .marca small { display: none }
-  .autor { padding-right: 14px }
-  #q { width: auto; flex: 1 }
-  .maplibregl-ctrl-bottom-right { bottom: 46% }
-  h1 { font-size: 30px }
+  .cab { padding: max(10px, env(safe-area-inset-top)) 12px 10px; gap: 8px }
+  .burbuja { height: 44px }
+  .pildora { padding: 4px } .pildora b { display: none }
+  .pildora img { width: 36px; height: 36px }
+  /* Modo: una burbuja con el modo actual; al tocarla se abre y deja elegir */
+  .modo { padding: 3px }
+  .modo button { height: 38px; padding: 0 12px }
+  .modo:not(.abierto) button[aria-pressed=false] { display: none }
+  .modo:not(.abierto) button[aria-pressed=true]::after { content: ''; border: 4px solid transparent; border-top-color: currentColor; margin-top: 4px; opacity: .7 }
+  .lupa { width: 44px; padding: 0; justify-content: center }
+  .lupa span { display: none }
+  .hoja { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - 62px - env(safe-area-inset-top)); border-radius: 18px 18px 0 0;
+    transform: translateY(var(--y, 45%)); transition: transform .35s cubic-bezier(.2,.8,.2,1); will-change: transform; box-shadow: 0 -2px 16px rgb(0 0 0 / .1) }
+  .hoja.arrastrando { transition: none }
+  .asa { display: block; flex: none; height: 18px; touch-action: none; cursor: grab }
+  .asa::before { content: ''; display: block; width: 38px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: #d4d4d4 }
+  .titular { padding-top: 4px }
+  .cuerpo { padding-bottom: calc(32px + env(safe-area-inset-bottom)) }
+  .rejilla { grid-template-columns: 1fr }
+  .maplibregl-ctrl-bottom-right { display: none }
+  #menu { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; border-radius: 20px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); transform: translateY(20px) }
+  #busqueda { left: 0; width: 100%; transform: translateY(12px) }
+  /* Filtros: flotan abajo; grupos en una barra que se desliza y, debajo, sus opciones */
+  #filtros { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; display: flex; flex-direction: column; gap: 8px; overflow: visible; background: none; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; transform: translateY(10px) }
+  #filtros .cats, #filtros .opciones { background: var(--vidrio); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 24px rgb(0 0 0 / .12); border: 1px solid rgb(0 0 0 / .05) }
+  #filtros .cats { flex-direction: row; align-items: center; height: 52px; padding: 0 4px 0 8px; border-radius: 26px }
+  #filtros .carril { flex: 1; flex-direction: row; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 88%, transparent) }
+  #filtros .carril::-webkit-scrollbar { display: none }
+  #filtros .carril button { padding: 8px 12px; border-radius: 0; background: none !important }
+  #filtros .carril button i { position: absolute; top: 6px; right: 4px; margin: 0 }
+  #filtros .cerrar { position: static; width: 40px; height: 40px }
+  #filtros .opciones { max-height: 46dvh; padding: 10px 8px; border-radius: 18px }
+  #filtros .opciones button { letter-spacing: .08em }
 }
 
-/* Filtros de cada lista */
-.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px }
-.filtros button { height: 30px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 15px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer }
-.filtros button span { color: var(--gris); margin-left: 2px }
-.filtros button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
-.filtros button[aria-pressed="true"] span { color: #bbb }
-
 /* Ficha ampliada */
-.ficha .foto { display: block; width: calc(100% + 40px); margin: -8px -20px 12px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 0; background: var(--linea) }
+.ficha .foto { display: block; width: calc(100% + 40px); margin: 0 -20px 0; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 0; background: var(--linea) }
 .ficha .desc { margin-top: 16px; line-height: 1.55 }
 .ficha .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px }
 .ficha .tags a { font-size: 13px; color: var(--gris); text-decoration: none; border: 1px solid var(--linea); border-radius: 13px; padding: 3px 10px }
@@ -157,9 +238,6 @@ h1 { margin: 16px 0 2px; font-size: 34px; line-height: 1.05; letter-spacing: -.0
 .carta li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px }
 .carta li b { font-weight: 600; white-space: nowrap; text-align: right }
 .carta i, .serie small { font-style: normal; font-weight: 400; color: var(--gris); font-size: 12px }
-.a-precios { display: inline-block; margin: 2px 0 8px; font-size: 14px; color: var(--ink) }
-.pq { width: 100%; margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; font: inherit }
-.precios-lista { columns: 1 }
 .serie li { display: grid; grid-template-columns: 44px 1fr 72px 64px; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px }
 .serie li i { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(to right, transparent var(--a), var(--linea) var(--a), var(--linea) var(--b), transparent var(--b)) }
 .serie li i::after { content: ''; position: absolute; left: var(--m); top: -2px; width: 2px; height: 12px; background: var(--ink) }

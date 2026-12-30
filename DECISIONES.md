@@ -151,3 +151,16 @@ tiene una consecuencia: alguien tiene que mantenerla. Google Maps se mantiene so
   Si las consultas se quedan cortas, el siguiente paso sería SQLite en el navegador (sql.js, copiado en `vendor/`).
 - **Precio orientativo**: entrante (a medias), principal y postre, con los cuartiles de la última carta; sin bebida.
   Es una aproximación y se presenta como tal.
+
+## Navegación de la web
+
+- **Dos modos de explorar**, elegidos en la cabecera: *Sitios* (las listas de Pablo) y *Platos y vinos* (los precios de las
+  cartas). El sitio es el punto común: su ficha enseña unos platos de su carta, y cada plato lleva a compararlo con otros sitios.
+- **Dónde frente a qué**: la navegación es el «dónde» (todas las listas → una lista → un sitio). Los filtros son el «qué» y
+  afinan lo que se está viendo: un botón con icono en la fila del título, los activos debajo y el recuento a la derecha.
+  Dentro de un grupo basta con una opción; entre grupos, todas. Las etiquetas de Pablo son el grupo «Esta lista» y se quitan al salir de ella.
+- **Un solo buscador** (a la derecha en escritorio, lupa en móvil) que devuelve listas, platos y vinos, y sitios.
+- **Móvil**: la tarjeta es una hoja inferior con tres alturas; cabecera en burbujas compactas (avatar, modo y lupa).
+- **Direcciones**: `#zona`, `#s-<id>`, `#platos`, `#platos/<nombre>` (las antiguas `#precios/…` siguen funcionando).
+- Las familias de cocina del filtro se deducen de la columna `cocina` (texto libre) con reglas en `app.js`. Si el filtro se
+  queda, conviene normalizar esa columna en el CSV.

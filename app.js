@@ -11,7 +11,8 @@
   ];
   const AUTOR = 'Pablo Briones';
   const GRUPOS = ['España', 'Portugal', 'Italia', 'Paradas de carretera'];
-  const INICIO = { center: [-3.7, 40.0], zoom: 4.6 };
+  const INICIO = { center: [-3.7, 40.0], zoom: 5.2 };
+  const PANEL = 560;                           // ancho del panel en escritorio (igual que --panel en app.css)
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -19,7 +20,7 @@
   const num = (n) => n.toLocaleString('es-ES');
   const movil = () => matchMedia('(max-width: 760px)').matches;
 
-  const st = { datos: [], etiquetas: new Map(), grupo: null, chefs: false, x: false, voces: false, google: false, pr: null, q: '', zona: null, sitio: null, filtro: null, filtroZona: null };
+  const st = { datos: [], etiquetas: new Map(), r: { v: 'inicio' }, eje: 'sitios', f: { sitios: new Set(), platos: new Set() }, fZona: null, cat: 0, unidad: null };
 
   // ---------- CSV ----------
   function parseCSV(txt) {
@@ -67,19 +68,73 @@
     };
   }
 
-  // Filtros de una lista: las etiquetas de Pablo, más "con reseña" y "con plato" (lo que hay que pedir).
-  const FIJOS = { '*resena': ['Con reseña', (r) => r.resena], '*plato': ['Qué pedir', (r) => r.plato] };
-  const cumple = (r, f) => !f || (FIJOS[f] ? FIJOS[f][1](r) : r.tags.includes(f));
-  const VOCES = 3;   // "Reseña de varias fuentes": al menos tantas voces distintas
-  const pasa = (r) => (!st.grupo || r.grupo === st.grupo) && (!st.chefs || r.recomienda) && (!st.x || r.tuits) && (!st.voces || r.voces >= VOCES) && (!st.google || r.gtop);
-  const visibles = () => st.datos.filter((r) => pasa(r) &&
-    (!st.filtro || r.zid !== st.filtroZona || cumple(r, st.filtro)));
-  // Un filtro pertenece a una lista: al ir a otra, se quita.
-  function filtrar(f, zona) {
-    if (f === st.filtro && zona === st.filtroZona) return;
-    st.filtro = f; st.filtroZona = zona;
-    mapa?.getSource('sitios')?.setData(geojson());
+  // ---------- Filtros ----------
+  // «Dónde» es la navegación (todas las listas → una lista → un sitio). Los filtros afinan lo que se está viendo.
+  // Dentro de un grupo basta con cumplir una opción (hasta 25 € o de 25 a 50 €); entre grupos, todas.
+  // Familias de cocina: la columna `cocina` es texto libre (cientos de valores); se agrupa aquí con reglas.
+  const FAMILIAS = [
+    ['tradicional', 'Tradicional y regional', /españ|castell|galleg|asturian|andaluz|vasc|catal|c[aá]ntabr|mancheg|valencian|extreme|madrile|mallorquin|canari|riojan|aragon|navarr|murcian|leones|mediterr|casera|tradicional|mercado|regional|sidrer|cocido|montañ|cordobes|ibéric|temporada/],
+    ['marisco', 'Pescado y marisco', /maris|pescad|cevich|pulper/],
+    ['tapas', 'Tapas y bares', /tapa|pintx|petisc|\bbar\b|cafeter|taberna|bodega|vermut|cervecer|vinoteca/],
+    ['brasa', 'Asador y brasa', /asador|parrilla|brasa|carne|grill|steak|barbacoa|pollo|filete/],
+    ['arroces', 'Arroces', /arroz|arroc|paella/],
+    ['alta', 'Alta cocina', /alta cocina|autor|creativ|vanguard|degustaci|estrella|contempor/],
+    ['italiana', 'Italiana y pizza', /italian|napolitan|roman|pizz|toscan|venecian|sicilian|pasta|ligur|emilian|piamont|lombard|apul|sard|trattor|osteri|milanes/],
+    ['portuguesa', 'Portuguesa', /portugu|lisboet|alentej|minh|tasca|madeir/],
+    ['mundo', 'Del mundo', /japon|sushi|chin|asi[aá]t|indi|thai|tailand|peruan|mexic|corean|vietnam|libanes|marroqu|fusi|argentin|nikkei|ramen|frances|internacional|hamburgues/],
+    ['dulce', 'Dulces y desayunos', /pasteler|helader|churrer|dulce|desayun|chocolat/],
+  ];
+  const VOCES = 3;   // "Varias fuentes": al menos tantas voces distintas (guías, prensa, críticos)
+  const FIJOS = { '*resena': ['Con reseña de Pablo', (r) => r.resena], '*plato': ['Con qué pedir', (r) => r.plato] };
+  const TIPOS = { plato: ['entrante', 'principal', 'postre'], vino: ['vino'], bebida: ['cerveza', 'bebida', 'cafe'], menu: ['menu'] };
+  let ZONAS_PRECIO = [];   // listas con algún sitio con carta
+
+  // Etiquetas de Pablo de la lista abierta (las que tienen sentido: 2 o más sitios y sin abarcar la lista entera)
+  function etiquetasDe(zid) {
+    const todos = st.datos.filter((r) => r.zid === zid), n = new Map();
+    todos.forEach((r) => { r.tags.forEach((t) => n.set(t, (n.get(t) ?? 0) + 1)); for (const f in FIJOS) if (FIJOS[f][1](r)) n.set(f, (n.get(f) ?? 0) + 1); });
+    return [...n].filter(([f, k]) => st.f.sitios.has(`e:${f}`) || (k >= 2 && k < todos.length))
+      .sort((a, b) => (a[0][0] === '*') - (b[0][0] === '*') || b[1] - a[1])
+      .map(([f]) => [`e:${f}`, FIJOS[f]?.[0] ?? st.etiquetas.get(f) ?? f]);
   }
+  const GRUPOS_F = {
+    sitios: () => [
+      ...(st.fZona ? [['Esta lista', etiquetasDe(st.fZona)]] : []),
+      ['Cocina', FAMILIAS.map(([k, t]) => [`c:${k}`, t])],
+      ['Precio', [['p25', 'Hasta 25 €'], ['p50', '25–50 €'], ['p51', 'Más de 50 €'], ['menu', 'Menú del día']]],
+      ['Opiniones', [['voces', 'Varias fuentes'], ['critica', 'Crítica firmada'], ['google', 'Google 4,5+ (+900)']]],
+      [AUTOR.split(' ')[0], [['chefs', 'Lo recomiendan chefs'], ['tuit', `Con tuit de ${AUTOR.split(' ')[0]}`]]],
+    ].filter(([, fs]) => fs.length),
+    platos: () => [
+      ['Tipo', [['t:plato', 'Platos'], ['t:vino', 'Vinos'], ['t:bebida', 'Cervezas, cafés y bebidas'], ['t:menu', 'Menús']]],
+      ['Lista', ZONAS_PRECIO.map((z) => [`z:${z}`, z])],
+    ],
+  };
+  const filtros = () => st.f[st.eje];
+  const nombreF = (k) => Object.values(GRUPOS_F).flatMap((g) => g()).flatMap(([, fs]) => fs).find(([x]) => x === k)?.[1] ?? k;
+  function rasgos(r) {
+    const p = PR.indice?.[r.id]?.orientativo, c = `${r.cocina} ${r.etiquetas}`.toLowerCase();
+    return { ...Object.fromEntries(FAMILIAS.map(([k, , re]) => [`c:${k}`, re.test(c)])),
+      p25: p && p[1] <= 25, p50: p && p[0] >= 20 && p[1] <= 55, p51: p && p[0] > 50, menu: !!PR.indice?.[r.id]?.menu_dia,
+      voces: r.voces >= VOCES, critica: !!r.criticas, google: r.gtop, chefs: !!r.recomienda, tuit: !!r.tuits };
+  }
+  const cumple = (r) => {
+    const t = r.rasgos ??= rasgos(r);
+    return GRUPOS_F.sitios().every(([g, fs]) => {
+      const on = fs.filter(([k]) => st.f.sitios.has(k));
+      if (!on.length) return true;
+      if (g === 'Esta lista') return r.zid !== st.fZona || on.some(([k]) => { const f = k.slice(2); return FIJOS[f] ? FIJOS[f][1](r) : r.tags.includes(f); });
+      return on.some(([k]) => t[k]);
+    });
+  };
+  // Las etiquetas pertenecen a una lista: al salir de ella, se quitan.
+  function fijarZona(zid) {
+    if (zid === st.fZona) return;
+    st.fZona = zid;
+    [...st.f.sitios].filter((k) => k.startsWith('e:')).forEach((k) => st.f.sitios.delete(k));
+  }
+  const tiposOn = () => [...st.f.platos].filter((k) => k.startsWith('t:')).map((k) => k.slice(2));
+  const zonaOn = () => [...st.f.platos].find((k) => k.startsWith('z:'))?.slice(2);
 
   // ---------- Mapa ----------
   // Lee un .pmtiles entero la primera vez que se necesita. En producción, con un alojamiento
@@ -134,7 +189,7 @@
     mapa.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'bottom-right');
     await new Promise((ok) => mapa.on('load', ok));
 
-    mapa.addSource('sitios', { type: 'geojson', data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 11 });
+    mapa.addSource('sitios', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 38, clusterMaxZoom: 11 });
     mapa.addLayer({ id: 'grupos', type: 'circle', source: 'sitios', filter: ['has', 'point_count'],
       paint: { 'circle-color': '#111', 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 50, 20, 200, 25], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
     mapa.addLayer({ id: 'grupos-n', type: 'symbol', source: 'sitios', filter: ['has', 'point_count'],
@@ -163,49 +218,44 @@
       mapa.on('mouseleave', l, () => { mapa.getCanvas().style.cursor = ''; });
     }
     relleno();
-    addEventListener('resize', relleno);
   }
 
-  function geojson() {
-    return { type: 'FeatureCollection', features: visibles().map((r) => ({
+  // Puntos del mapa: los de la vista actual (todo, una lista o la lista del sitio abierto), con los filtros.
+  function puntos(rs) {
+    mapa?.getSource('sitios')?.setData({ type: 'FeatureCollection', features: rs.map((r) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [r.lng, r.lat] },
       properties: { id: r.id, nombre: r.nombre, chef: !!r.recomienda },
-    })) };
+    })) });
+  }
+  // Etiquetas con precio (vista de un plato): marcadores propios, encima del mapa en gris.
+  let marcas = [];
+  function pines(lista) {
+    marcas.forEach((m) => m.remove()); marcas = [];
+    for (const [r, texto] of lista) {
+      const el = document.createElement('button'); el.className = 'pin'; el.textContent = texto; el.setAttribute('aria-label', `${r.nombre}, ${texto}`);
+      el.addEventListener('click', (e) => { e.stopPropagation(); location.hash = `s-${r.id}`; });
+      marcas.push(new maplibregl.Marker({ element: el }).setLngLat([r.lng, r.lat]).addTo(mapa));
+    }
   }
 
-  // El panel tapa parte del mapa: se lo decimos para que centre en la zona visible.
-  function relleno() {
-    if (!mapa) return;
-    mapa.setPadding(movil() ? { top: 60, bottom: innerHeight * 0.46, left: 0, right: 0 } : { top: 60, bottom: 0, left: 472, right: 0 });
-  }
-
-  function encuadrar(rs) {
+  // La tarjeta tapa parte del mapa: se le dice al mapa para que centre en la zona que se ve.
+  const hueco = () => {
+    if (!movil()) return { top: 70, bottom: 10, left: PANEL + 10, right: 10 };
+    const h = $('hoja'); return { top: 64, bottom: Math.min(innerHeight * 0.7, h.offsetHeight * (1 - altura())) + 10, left: 0, right: 0 };
+  };
+  function relleno() { mapa?.setPadding(hueco()); }
+  const INICIOS = { 'España': { center: [-3.7, 40.0], zoom: 5.2 }, 'Portugal': { center: [-8.2, 39.6], zoom: 5.8 }, 'Italia': { center: [12.5, 42.5], zoom: 5.2 } };
+  function volar(c) { if (!mapa) return; relleno(); mapa.flyTo({ ...c, zoom: movil() ? c.zoom - 0.6 : c.zoom, duration: 800 }); }
+  function encuadrar(rs, max = 13) {
     if (!mapa || !rs.length) return;
-    if (rs.length === 1) return mapa.flyTo({ center: [rs[0].lng, rs[0].lat], zoom: 15 });
+    relleno();
+    if (rs.length === 1) return mapa.flyTo({ center: [rs[0].lng, rs[0].lat], zoom: Math.max(mapa.getZoom(), Math.min(max, 15)), duration: 800 });
     const b = new maplibregl.LngLatBounds();
     rs.forEach((r) => b.extend([r.lng, r.lat]));
-    mapa.fitBounds(b, { padding: 40, maxZoom: 13, duration: 900 });
+    mapa.fitBounds(b, { padding: 40, maxZoom: max, duration: 800 });
   }
-
   function marcar(id) {
     mapa?.getLayer('sel') && mapa.setFilter('sel', ['==', ['get', 'id'], id ?? '']);
-  }
-
-  // ---------- Panel ----------
-  function linea(r) {
-    const lugar = [r.localidad, r.zona !== r.localidad && r.zona].filter(Boolean).join(' · ');
-    return `<li class="${r.recomienda ? 'chef' : ''}"><button data-s="${esc(r.id)}"><b>${esc(r.nombre)}</b><small>${esc(lugar)}${r.plato ? ` — ${esc(r.plato)}` : ''}</small></button></li>`;
-  }
-  const lista = (rs, max = 300) => `<ul class="sitios">${rs.slice(0, max).map(linea).join('')}</ul>` +
-    (rs.length > max ? `<p class="mas">Y ${num(rs.length - max)} más. Afina la búsqueda o acerca el mapa.</p>` : '');
-
-  function pintarGrupos() {
-    $('grupos').innerHTML =
-      [null, ...GRUPOS].map((g) => `<button data-g="${esc(g ?? '')}" aria-pressed="${st.grupo === g}">${esc(g === 'Paradas de carretera' ? 'Paradas' : g ?? 'Todo')}</button>`).join('') +
-      `<span class="sep"></span><button class="filtro" data-g="*chefs" aria-pressed="${st.chefs}"><i></i>Recomendados por chefs</button>` +
-      `<button class="filtro" data-g="*x" aria-pressed="${st.x}">Con tuit de ${esc(AUTOR.split(' ')[0])}</button>` +
-      `<button class="filtro" data-g="*voces" aria-pressed="${st.voces}" title="Reseña que cruza al menos ${VOCES} fuentes con criterio: guías, prensa y críticos">Reseña de varias fuentes</button>` +
-      `<button class="filtro" data-g="*google" aria-pressed="${st.google}" title="4,5 o más en Google, con más de 900 opiniones">Google 4,5+ · +900</button>`;
   }
 
   // Puntuaciones de terceros, cada una enlazada a su fuente. Nombres cortos para que quepan en una línea.
@@ -265,7 +315,7 @@
     const anios = p.anios.length > 1 ? `, con precios de ${p.anios[0]} a ${p.anios.at(-1)}` : '';
     return `<div class="precio"><h3>Precio</h3>${datos.length ? `<p>${datos.join(' · ')}</p>` : ''}
       <p class="notas-fecha">Según la carta de ${p.origen === 'archivo' ? 'su web guardada en Internet Archive' : 'su web'}, ${esc(mesAnio(p.fecha))}${anios}.</p>
-      <button class="ver-carta" data-carta="${esc(r.id)}">Ver carta (${num(p.lineas)} precios)</button><div class="carta" id="carta"></div></div>`;
+      <div id="muestra"></div><button class="ver-carta" data-carta="${esc(r.id)}">Ver carta (${num(p.lineas)} precios)</button><div class="carta" id="carta"></div></div>`;
   }
   async function verCarta(id) {
     const caja = $('carta'); if (!caja) return;
@@ -286,201 +336,288 @@
       }).join('')}</ul></details>`).join('');
   }
 
-  // Vista #precios: buscar un plato, vino o bebida; #precios/<nombre>[/<zona>]: su precio por año y dónde.
-  async function pintarPrecios() {
-    const { nombre, zona } = st.pr;
-    if (!PR.nombres) { $('cuerpo').innerHTML = '<p class="vacio">Cargando precios…</p>'; PR.nombres = (await pj('nombres.json')) ?? []; if (!st.pr) return; }
-    const sitios = Object.keys(PR.indice ?? {}).length;
-    if (!nombre) {
-      const q = slug($('pq')?.value ?? st.pr.q ?? '');
-      const lista = PR.nombres.filter(([n]) => !q || slug(n).includes(q)).slice(0, 40);
-      const html = `<button class="volver" data-volver>← Listas</button><h1>Precios</h1>
-        <p class="sub">De las cartas de ${num(sitios)} sitios, con su histórico. Busca un plato, un vino o una bebida.</p>
-        <input id="pq" class="pq" type="search" placeholder="croquetas, caña, ribera, menú del día…" value="${esc(st.pr.q ?? '')}" autocomplete="off">
-        <ul class="listas precios-lista">${lista.map(([n, cat, k]) => `<li><a href="#precios/${encodeURIComponent(n)}">${esc(n)}<span>${num(k)}</span></a></li>`).join('') || '<li class="vacio">Nada con ese nombre.</li>'}</ul>`;
-      const enfoque = document.activeElement?.id === 'pq', pos = $('pq')?.selectionStart;
-      $('cuerpo').innerHTML = html;
-      if (enfoque) { $('pq').focus(); $('pq').setSelectionRange(pos, pos); }
-      return;
-    }
+  // ---------- Piezas de la tarjeta ----------
+  const ICONO = {
+    atras: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    filtro: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+    cruz: (t) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  };
+  // Fila del título: volver (si hay a dónde), título y, a la derecha, el filtro (solo icono)
+  const titular = (t, { atras = true, grande = false, filtro = true } = {}) =>
+    `<div class="titular${grande ? ' grande' : ''}">${atras ? `<button class="atras" data-atras aria-label="Volver">${ICONO.atras}</button>` : ''}<h1>${esc(t)}</h1>` +
+    (filtro ? `<button class="icono${filtros().size ? ' activo' : ''}" data-abrir-filtros aria-label="Filtrar">${ICONO.filtro}${filtros().size ? `<i>${filtros().size}</i>` : ''}</button>` : '') + '</div>';
+  // Debajo: los filtros activos y, al final, el recuento (es su consecuencia)
+  const activos = (cuenta) => `<div class="activos"><div class="chips">${[...filtros()].map((f) => `<button class="chip" data-quitar="${esc(f)}">${esc(nombreF(f))}${ICONO.cruz(12)}</button>`).join('')}</div><span class="cuenta">${cuenta}</span></div>`;
+  const fila = (attr, izq, der) => `<button class="fila" ${attr}><span>${izq}</span>${der}</button>`;
+  const mayus = (s) => s[0].toUpperCase() + s.slice(1);
+
+  // ---------- Vistas: sitios ----------
+  function vistaInicio() {
+    const vs = st.datos.filter(cumple), z = new Map();
+    vs.forEach((r) => z.set(r.zid, (z.get(r.zid) ?? 0) + 1));
+    puntos(vs); pines([]); marcar(null); volar(INICIO);
+    const listas = (g) => [...new Map(st.datos.filter((r) => r.grupo === g).map((r) => [r.zid, r.zona]))].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+    const f = ([zid, n], t = n) => `<a class="fila${z.get(zid) ? '' : ' vacia'}" href="#${esc(zid)}"><span>${esc(t)}</span><small>${num(z.get(zid) ?? 0)}</small></a>`;
+    return titular(`Las listas de ${AUTOR.split(' ')[0]}`, { atras: false, grande: true }) + activos(`${num(vs.length)} sitios`) +
+      GRUPOS.map((g) => { const ls = listas(g); if (!ls.length) return '';
+        return ls.length === 1 ? `<h3>&nbsp;</h3>${f(ls[0], g)}` : `<h3>${esc(g)}</h3><div class="rejilla">${ls.map((x) => f(x)).join('')}</div>`; }).join('');
+  }
+  function vistaLista(zid) {
+    const todos = st.datos.filter((r) => r.zid === zid), rs = todos.filter(cumple).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    puntos(rs); pines([]); marcar(null); encuadrar(rs.length ? rs : todos);
+    return titular(todos[0].zona) + activos(rs.length === todos.length ? `${num(rs.length)} sitios` : `${num(rs.length)} de ${num(todos.length)} sitios`) +
+      `<ul class="sitios">${rs.map((r) => { const p = PR.indice?.[r.id]?.orientativo;
+        return `<li><a class="fila" href="#s-${esc(r.id)}"><span>${esc(r.nombre)}${r.recomienda ? ' <i class="punto" title="Recomendado por chefs"></i>' : ''}${r.plato ? `<small class="linea2">${esc(r.plato)}</small>` : ''}</span><small>${p ? `${p[0]}–${p[1]} €` : esc(r.localidad !== r.zona ? r.localidad : '')}</small></a></li>`; }).join('')}</ul>` +
+      (rs.length ? '' : `<p class="vacio">Ningún sitio de ${esc(todos[0].zona)} cumple estos filtros.</p>`);
+  }
+  function vistaSitio(id) {
+    const r = st.datos.find((x) => x.id === id);
+    const lista = st.datos.filter((x) => x.zid === r.zid && (x.id === id || cumple(x)));
+    puntos(lista); pines([]); marcar(r.id); encuadrar([r], 15);
+    const datos = [r.cocina && mayus(r.cocina), r.precio].filter(Boolean).join(' · ');
+    const acciones = [
+      ['Cómo llegar', r.maps, 'prin'], r.reservas && ['Reservar', r.reservas], r.web && ['Web', r.web], r.instagram && ['Instagram', r.instagram],
+      r.telefono && ['Llamar', `tel:${r.telefono.replace(/[^+\d]/g, '')}`],
+    ].filter(Boolean);
+    const extra = [['Google Maps', r.maps], ...(r.enlaces ?? '').split('\n').filter(Boolean).map((l) => l.split('|'))];
+    const enlace = (u) => (/^tel:\+?\d+$/.test(u) ? esc(u) : url(u));
+    if (PR.indice?.[id]) setTimeout(() => muestraCarta(id), 0);
+    return `<div class="ficha">${r.foto ? `<img class="foto" src="${url(r.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      ${titular(r.nombre, { filtro: false })}
+      <p class="donde">${esc(r.localidad && r.localidad !== r.zona ? `${r.localidad} · ` : '')}<a href="#${esc(r.zid)}">${esc(r.zona)}</a>${datos ? ` · ${esc(datos)}` : ''}</p>
+      <div class="acciones">${acciones.map(([t, u, c]) => `<a class="${c ?? ''}" href="${enlace(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+      ${r.plato ? `<p class="pide">Pide: <b>${esc(r.plato)}</b></p>` : ''}
+      ${r.recomienda ? `<p class="recom">Recomendado por ${esc(r.recomienda)}</p>` : ''}
+      ${r.nota ? `<p>${esc(r.nota)}</p>` : ''}
+      ${(r.tuits ?? '').split('\n').filter(Boolean).map((l) => { const [f, u, ...t] = l.split('|');
+        return `<blockquote class="tuit">${t.join('|').split('\\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('')}
+          <a href="${url(u)}" target="_blank" rel="noopener">${esc(AUTOR)} en X · ${esc(new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }))}</a></blockquote>`; }).join('')}
+      ${r.resena ? `<div class="resena">${r.resena.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}<p class="firma-resena">${esc(AUTOR)}</p></div>` : ''}
+      ${notas(r)}
+      ${criticas(r)}
+      ${precioFicha(r)}
+      ${r.informe ? informe(r) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
+      ${r.tags.length ? `<p class="tags">${r.tags.map((t) => `<a href="#${esc(r.zid)}" data-etq="${esc(t)}">${esc(st.etiquetas.get(t) ?? t)}</a>`).join('')}</p>` : ''}
+      <div class="datos">
+        ${r.horario ? `<p><span>Horario</span><span class="v">${r.horario.split(/\s*[·\n]\s*/).map(esc).join('<br>')}</span></p>` : ''}
+        ${r.direccion ? `<p><span>Dirección</span>${esc(r.direccion)}</p>` : ''}
+      </div>
+      <p class="enlaces">${extra.map(([t, u]) => `<a href="${enlace(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</p></div>`;
+  }
+  // En la ficha, unos cuantos platos de su carta: cada uno lleva a compararlo con otros sitios.
+  async function muestraCarta(id) {
+    const caja = $('muestra'), s = await pj(`sitio/${id}.json`);
+    if (!caja || !s || st.r.id !== id) return;
+    const hoy = s.cartas.filter((c) => c.fecha === s.cartas[0].fecha).flatMap((c) => c.lineas).filter((l) => ['entrante', 'principal', 'postre', 'vino', 'cerveza'].includes(l.categoria));
+    const ls = [...new Map(hoy.map((l) => [l.comun, l])).values()].slice(0, 6);
+    if (ls.length) caja.innerHTML = ls.map((l) => fila(`data-plato="${esc(l.comun)}"`, esc(l.nombre), `<b>${eur(l.precio)}</b>`)).join('') + '<p class="notas-fecha">Toca un plato para compararlo con otros sitios.</p>';
+  }
+
+  // ---------- Vistas: platos y vinos ----------
+  async function cargarNombres() { PR.nombres ??= (await pj('nombres.json')) ?? []; return PR.nombres; }
+  async function vistaPlatos() {
+    puntos([]); pines([]); marcar(null); volar(INICIO);
+    const ns = await cargarNombres(), ts = tiposOn(), z = zonaOn();
+    const SEC = [['Platos', 'plato'], ['Vinos', 'vino'], ['Cervezas, cafés y bebidas', 'bebida'], ['Menús', 'menu']].filter(([, k]) => !ts.length || ts.includes(k));
+    let total = 0;
+    const html = SEC.map(([t, k]) => { const xs = ns.filter(([, c, n]) => TIPOS[k].includes(c) && n >= 2); total += xs.length;
+      return xs.length ? `<h3>${t}</h3>${xs.slice(0, ts.length ? 60 : 8).map(([n, , c]) => fila(`data-plato="${esc(n)}"`, esc(n), `<small>${num(c)} sitios</small>`)).join('')}` : ''; }).join('');
+    return titular('Platos y vinos', { atras: false, grande: true }) +
+      activos(`${num(total)} ${ts.length === 1 ? { plato: 'platos', vino: 'vinos', bebida: 'bebidas', menu: 'menús' }[ts[0]] : 'nombres'}`) +
+      `<p class="sub">Lo que cuestan en las cartas${z ? ` de ${esc(z)}` : ` de ${num(Object.keys(PR.indice ?? {}).length)} sitios`} y cómo han cambiado con los años. Busca uno con la lupa o elige.</p>` + html;
+  }
+  const UNID = { racion: 'la ración', media: 'la media', tapa: 'la tapa', pintxo: 'el pintxo', unidad: 'la unidad', kg: 'el kilo', '100g': 'los 100 g', persona: 'por persona', copa: 'la copa', botella: 'la botella', menu: 'el menú', otro: '' };
+  async function vistaPlato(nombre) {
+    puntos([]); marcar(null);
     const d = (await pj(`resumen/${(slug(nombre) || '_').slice(0, 2)}.json`))?.[nombre];
-    if (!d) { $('cuerpo').innerHTML = `<button class="volver" data-volver>← Precios</button><p class="vacio">Sin datos de “${esc(nombre)}”.</p>`; return; }
-    const zonas = [...new Set(Object.values(d.u).flatMap((z) => Object.keys(z)))].filter((z) => z !== '*').sort((a, b) => a.localeCompare(b, 'es'));
-    const zn = zonas.find((z) => slug(z) === zona);
-    const donde = zn ? ((await pj(`zona/${slug(zn)}.json`)) ?? {})[nombre] ?? [] : [];
-    const bloques = Object.entries(d.u).map(([u, porZona]) => {
-      const serie = Object.entries(porZona[zn ?? '*'] ?? {}).sort();
-      if (!serie.length) return '';
-      // Escala del precio más bajo al más alto de la serie (con margen), para que se vea cuánto ha cambiado.
-      const lo = Math.min(...serie.map(([, v]) => v[2])) * 0.9, hi = Math.max(...serie.map(([, v]) => v[3])) * 1.05, x = (v) => (((v - lo) / (hi - lo || 1)) * 100).toFixed(1);
-      const filas = serie.map(([a, [n, m, p25, p75]]) => `<li><span>${a}</span><i style="--a:${x(p25)}%;--b:${Math.max(+x(p75), +x(p25) + 1)}%;--m:${x(m)}%"></i><b>${eur(m)}</b><small>${n} ${n === 1 ? 'sitio' : 'sitios'}</small></li>`).join('');
-      const aqui = donde.filter((x) => x[3] === u).sort((a, b) => a[2] - b[2]);
-      return `<h3 class="tit">${esc(UNI[u] || 'precio')}</h3><ul class="serie">${filas}</ul>
-        ${aqui.length ? `<ul class="donde">${aqui.map(([id, a, p]) => { const r = st.datos.find((x) => x.id === id); return r ? `<li><a href="#s-${esc(id)}">${esc(r.nombre)}<span>${eur(p)} · ${a}</span></a></li>` : ''; }).join('')}</ul>` : ''}`;
-    }).join('');
-    $('cuerpo').innerHTML = `<button class="volver" data-volver>← Precios</button><h1>${esc(nombre[0].toUpperCase() + nombre.slice(1))}</h1>
-      <p class="sub">Mediana por año${zn ? ` en ${esc(zn)}` : ', en todas las listas'}; la barra va del cuartil bajo al alto</p>
-      <div class="filtros"><button data-pz="" aria-pressed="${!zn}">Todas</button>${zonas.map((z) => `<button data-pz="${esc(slug(z))}" aria-pressed="${zn === z}">${esc(z)}</button>`).join('')}</div>
-      ${bloques}<p class="notas-fecha">Precios de las cartas publicadas por cada restaurante, en su web o en copias de Internet Archive.</p>`;
+    if (!d) { pines([]); return titular(mayus(nombre)) + `<p class="vacio">Aún no hay precios de “${esc(nombre)}”.</p>`; }
+    // Unidades (ración, media, copa…): la que más años tiene, salvo que se elija otra.
+    const us = Object.entries(d.u).sort((a, b) => Object.keys(b[1]['*'] ?? {}).length - Object.keys(a[1]['*'] ?? {}).length || JSON.stringify(b[1]).length - JSON.stringify(a[1]).length);
+    const [u, z] = us.find(([x]) => x === st.unidad) ?? us[0];
+    const zf = zonaOn(), clave = zf && z[zf] ? zf : '*';
+    const serie = Object.entries(z[clave] ?? {}).sort(), ult = serie.at(-1), pri = serie[0];
+    const sube = serie.length > 1 ? Math.round((ult[1][1] / pri[1][1] - 1) * 100) : null;
+    // Evolución: mediana por año y, en gris, del cuartil bajo al alto.
+    const W = 440, H = 110, xs = (i) => (serie.length > 1 ? (i / (serie.length - 1)) * (W - 30) + 15 : W / 2);
+    const vals = serie.flatMap(([, v]) => [v[2], v[3]]), lo = Math.min(...vals) * 0.9, hi = Math.max(...vals) * 1.08, ys = (v) => H - 18 - ((v - lo) / (hi - lo || 1)) * (H - 36);
+    const banda = serie.map(([, v], i) => `${xs(i)},${ys(v[3])}`).join(' ') + ' ' + serie.map(([, v], i) => `${xs(i)},${ys(v[2])}`).reverse().join(' ');
+    const svg = `<svg class="linea" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mediana por año"><polygon points="${banda}" fill="#efefef"/><polyline points="${serie.map(([, v], i) => `${xs(i)},${ys(v[1])}`).join(' ')}" fill="none" stroke="#111" stroke-width="2"/>${serie.map(([a, v], i) => `<circle cx="${xs(i)}" cy="${ys(v[1])}" r="3.5" fill="#111"><title>${a}: ${eur(v[1])} (${v[0]} ${v[0] === 1 ? 'sitio' : 'sitios'})</title></circle><text x="${xs(i)}" y="${H - 2}" font-size="11" text-anchor="middle" fill="#8a8a8a">${a}</text>`).join('')}</svg>`;
+    const zonas = Object.entries(z).filter(([k]) => k !== '*').map(([k, a]) => { const y = Object.keys(a).sort().pop(); return [k, a[y][1]]; }).sort((a, b) => a[1] - b[1]);
+    const maxz = Math.max(...zonas.map((x) => x[1])), donde = [];
+    for (const [k] of zonas) if (clave === '*' || k === clave) for (const [id, anio, precio, uu] of (((await pj(`zona/${slug(k)}.json`)) ?? {})[nombre] ?? [])) if (uu === u) donde.push([id, anio, precio]);
+    donde.sort((a, b) => a[2] - b[2]);
+    const ss = donde.map(([id, , p]) => [st.datos.find((x) => x.id === id), p]).filter(([r]) => r);
+    pines(ss.map(([r, p]) => [r, eur(p)])); if (ss.length) encuadrar(ss.map(([r]) => r), 11); else volar(INICIO);
+    return titular(mayus(nombre)) + activos(`${num(ss.length)} ${ss.length === 1 ? 'sitio' : 'sitios'}`) +
+      (us.length > 1 ? `<div class="unidades">${us.map(([x]) => `<button data-unidad="${esc(x)}" aria-pressed="${x === u}">${esc(mayus(UNI[x] || 'otro'))}</button>`).join('')}</div>` : '') +
+      (zf && clave === '*' ? `<p class="sub">Aún no hay precios en ${esc(zf)}; abajo, todas las listas.</p>` : '') +
+      `<div class="cifra"><b>${eur(ult[1][1])}</b><span>${UNID[u] ?? ''}, mediana ${ult[0]}</span></div>
+      <p class="sub">Entre ${eur(ult[1][2])} y ${eur(ult[1][3])} en la mitad de los sitios</p>
+      ${sube !== null ? `<span class="sube">${sube >= 0 ? '+' : ''}${sube} % desde ${pri[0]}</span>` : ''}
+      <h3>Evolución</h3>${svg}
+      ${zonas.length > 1 && clave === '*' ? `<h3>Por lista</h3><ul class="barras">${zonas.map(([k, m]) => `<li><span>${esc(k)}</span><i style="width:${(m / maxz) * 100}%"></i><b>${eur(m)}</b></li>`).join('')}</ul>` : ''}
+      <h3>Dónde, de más barato a más caro</h3>${ss.map(([r, p]) => `<a class="fila" href="#s-${esc(r.id)}"><span>${esc(r.nombre)}<small class="linea2">${esc(r.zona)} · carta de ${donde.find((x) => x[0] === r.id)[1]}</small></span><b>${eur(p)}</b></a>`).join('')}
+      <p class="notas-fecha">Precios de las cartas publicadas por cada restaurante, en su web o en copias de Internet Archive.</p>`;
   }
 
-  function pintarCuerpo() {
-    if (st.pr) { pintarPrecios(); return; }
-    const vs = visibles();
-    let html;
-    if (st.sitio) {
-      const r = st.datos.find((x) => x.id === st.sitio);
-      const datos = [r.cocina && r.cocina[0].toUpperCase() + r.cocina.slice(1), r.precio].filter(Boolean).join(' · ');
-      const links = [
-        r.web && ['Web', r.web], r.instagram && ['Instagram', r.instagram],
-        ['Google Maps', r.maps],
-        r.telefono && [r.telefono, `tel:${r.telefono.replace(/[^+\d]/g, '')}`],
-        ...(r.enlaces ?? '').split('\n').filter(Boolean).map((l) => l.split('|')),
-      ].filter(Boolean);
-      html = `<div class="ficha">${r.foto ? `<img class="foto" src="${url(r.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-        <button class="volver" data-volver>← ${esc(r.zona)}</button>
-        <h1>${esc(r.nombre)}</h1>
-        <p class="sub">${esc([...new Set([r.localidad, r.zona].filter(Boolean))].join(', '))}${datos ? ` · ${esc(datos)}` : ''}</p>
-        ${r.plato ? `<p class="pide">Pide: ${esc(r.plato)}</p>` : ''}
-        ${r.recomienda ? `<p class="recom">Recomendado por ${esc(r.recomienda)}</p>` : ''}
-        ${r.nota ? `<p>${esc(r.nota)}</p>` : ''}
-        ${(r.tuits ?? '').split('\n').filter(Boolean).map((l) => { const [f, u, ...t] = l.split('|');
-          return `<blockquote class="tuit">${t.join('|').split('\\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('')}
-            <a href="${url(u)}" target="_blank" rel="noopener">${esc(AUTOR)} en X · ${esc(new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }))}</a></blockquote>`; }).join('')}
-        ${r.resena ? `<div class="resena">${r.resena.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}<p class="firma-resena">${esc(AUTOR)}</p></div>` : ''}
-        ${notas(r)}
-        ${criticas(r)}
-        ${precioFicha(r)}
-        ${r.informe ? informe(r) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
-        ${r.tags.length ? `<p class="tags">${r.tags.map((t) => `<a href="#${esc(r.zid)}" data-f="${esc(t)}">${esc(st.etiquetas.get(t) ?? t)}</a>`).join('')}</p>` : ''}
-        <div class="datos">
-          ${r.horario ? `<p><span>Horario</span><span class="v">${r.horario.split(/\s*[·\n]\s*/).map(esc).join('<br>')}</span></p>` : ''}
-          ${r.direccion ? `<p><span>Dirección</span>${esc(r.direccion)}</p>` : ''}
-        </div>
-        <div class="botones"><a class="ir" href="${url(r.maps)}" target="_blank" rel="noopener">Cómo llegar</a>
-          ${r.reservas ? `<a class="ir sec" href="${url(r.reservas)}" target="_blank" rel="noopener">Reservar</a>` : ''}</div>
-        ${links.length ? `<p class="enlaces">${links.map(([t, u]) => `<a href="${/^tel:\+?\d+$/.test(u) ? esc(u) : url(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</p>` : ''}</div>`;
-    } else if (st.q) {
-      const q = slug(st.q), rs = vs.filter((r) => r.busca.includes(q));
-      html = `<h1>${num(rs.length)}</h1><p class="sub">resultados para “${esc(st.q)}”</p>` + (rs.length ? lista(rs, 100) : '<p class="vacio">Nada por aquí.</p>');
-    } else if (st.zona) {
-      const todos = st.datos.filter((r) => r.zid === st.zona && pasa(r));
-      const rs = todos.filter((r) => st.filtroZona !== st.zona || cumple(r, st.filtro)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-      const nombre = st.datos.find((r) => r.zid === st.zona)?.zona ?? '';
-      // Solo los filtros que tienen sentido aquí: con al menos 2 sitios y sin abarcar la lista entera.
-      const n = new Map();
-      todos.forEach((r) => { r.tags.forEach((t) => n.set(t, (n.get(t) ?? 0) + 1)); for (const f in FIJOS) if (FIJOS[f][1](r)) n.set(f, (n.get(f) ?? 0) + 1); });
-      const filtros = [...n].filter(([f, k]) => f === st.filtro || (k >= 2 && k < todos.length))
-        .sort((a, b) => (a[0][0] === '*') - (b[0][0] === '*') || b[1] - a[1]);
-      const nom = (f) => FIJOS[f]?.[0] ?? st.etiquetas.get(f) ?? f;
-      html = `<button class="volver" data-volver>← Listas</button><h1>${esc(nombre)}</h1>
-        <p class="sub">${st.filtro ? `${num(rs.length)} de ${num(todos.length)} sitios` : `${num(todos.length)} sitios`}</p>
-        ${filtros.length ? `<div class="filtros">${filtros.map(([f, k]) => `<button data-f="${esc(f)}" aria-pressed="${st.filtro === f}">${esc(nom(f))} <span>${k}</span></button>`).join('')}</div>` : ''}` + lista(rs);
-    } else {
-      const zonas = new Map();
-      vs.forEach((r) => zonas.set(r.zona, (zonas.get(r.zona) ?? 0) + 1));
-      const orden = [...zonas].sort((a, b) => a[0].localeCompare(b[0], 'es'));
-      html = `<h1>${num(vs.length)} sitios</h1>${PR.indice ? `<a class="a-precios" href="#precios">Precios en las cartas →</a>` : ''}<p class="sub">${[st.chefs && 'recomendados por chefs', st.x && `con tuit de ${esc(AUTOR.split(' ')[0])}`, st.voces && 'con reseña de varias fuentes', st.google && 'con 4,5+ en Google y más de 900 opiniones'].filter(Boolean).join(' y ') || 'en ' + num(orden.length) + ' listas'}</p>
-        <ul class="listas">${orden.map(([z, n]) => `<li><a href="#${esc(slug(z))}">${esc(z)}<span>${num(n)}</span></a></li>`).join('')}</ul>`;
-    }
-    $('cuerpo').innerHTML = html;
-    $('cuerpo').scrollTop = 0;
+  // ---------- Búsqueda única: platos y vinos, sitios y listas ----------
+  async function buscar(q) {
+    const s = slug(q), caja = $('resultados');
+    if (s.length < 2) { caja.innerHTML = '<p class="vacio">Prueba con “croquetas”, “Lakasa”, “Asturias” o “ribera”.</p>'; return; }
+    const ns = await cargarNombres(); if (slug($('q').value) !== s) return;
+    const pla = ns.filter(([n]) => slug(n).includes(s)).slice(0, 6);
+    const sit = st.datos.filter((r) => r.busca.includes(s)).sort((a, b) => slug(b.nombre).includes(s) - slug(a.nombre).includes(s)).slice(0, 30);
+    const lis = [...new Map(st.datos.map((r) => [r.zid, r.zona]))].filter(([, z]) => slug(z).includes(s)).slice(0, 4);
+    const g = (t, xs) => (xs ? `<h3>${t}</h3>${xs}` : '');
+    caja.innerHTML = g('Listas', lis.map(([zid, z]) => `<a class="fila" href="#${esc(zid)}"><span>${esc(z)}</span><small>lista</small></a>`).join('')) +
+      g('Platos y vinos', pla.map(([n, , k]) => fila(`data-plato="${esc(n)}"`, esc(n), `<small>precios en ${num(k)} sitios</small>`)).join('')) +
+      g('Sitios', sit.map((r) => `<a class="fila" href="#s-${esc(r.id)}"><span>${esc(r.nombre)}${r.plato ? `<small class="linea2">${esc(r.plato)}</small>` : ''}</span><small>${esc(r.localidad || r.zona)}</small></a>`).join('')) ||
+      '<p class="vacio">Nada con ese nombre.</p>';
   }
 
-  // ---------- Navegación: #zona o #s-idDelSitio ----------
-  function leerHash() {
+  // ---------- Capas: menú, búsqueda, filtros ----------
+  function abrir(id) {
+    cerrarCapas();
+    $(id).classList.add('abierta'); $('capa').classList.add('abierta', id === 'filtros' ? 'clara' : 'oscura');
+    if (id === 'busqueda') { $('q').value = ''; buscar(''); setTimeout(() => $('q').focus(), 50); }
+  }
+  function cerrarCapas() { document.querySelectorAll('.modal.abierta, .capa.abierta').forEach((x) => x.classList.remove('abierta', 'clara', 'oscura')); }
+  // Filtros: grupos y, al lado (escritorio) o debajo (móvil), sus opciones. Se aplican al tocarlas.
+  function pintarFiltros() {
+    const grupos = GRUPOS_F[st.eje](); st.cat = Math.min(st.cat, grupos.length - 1);
+    const [, ops] = grupos[st.cat], de = (k) => grupos.findIndex(([, fs]) => fs.some(([x]) => x === k));
+    $('filtros').innerHTML = `<div class="cats"><div class="carril">${grupos.map(([t], i) => `<button data-cat="${i}" aria-pressed="${i === st.cat}">${esc(t)}${[...filtros()].some((k) => de(k) === i) ? '<i></i>' : ''}</button>`).join('')}</div>
+      <button class="cerrar" data-cerrar aria-label="Cerrar filtros">${ICONO.cruz(18)}</button></div>
+      <div class="opciones">${ops.map(([k, t]) => `<button data-f="${esc(k)}" aria-pressed="${filtros().has(k)}">${esc(t)}</button>`).join('')}</div>`;
+  }
+
+  // ---------- Hoja inferior (móvil): tres alturas, se arrastra desde el asa o el título ----------
+  const ALTURAS = [0.86, 0.45, 0];   // fracción oculta: asomada, media, casi completa
+  const altura = () => parseFloat($('hoja').style.getPropertyValue('--y')) / 100 || 0.45;
+  function fijar(f) { $('hoja').style.setProperty('--y', `${f * 100}%`); setTimeout(relleno, 360); }
+  (() => {
+    let y0, t0, f0, h;
+    const ini = (e) => { if (!movil()) return; y0 = e.clientY; t0 = performance.now(); f0 = altura(); h = $('hoja').offsetHeight; $('hoja').classList.add('arrastrando'); };
+    const mov = (e) => { if (y0 != null) $('hoja').style.setProperty('--y', `${Math.min(0.9, Math.max(0, f0 + (e.clientY - y0) / h)) * 100}%`); };
+    const fin = (e) => {
+      if (y0 == null) return;
+      $('hoja').classList.remove('arrastrando');
+      const f = altura() + ((e.clientY - y0) / (performance.now() - t0 || 1)) * 0.25;   // con inercia
+      fijar(ALTURAS.reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a))); y0 = null;
+    };
+    $('asa').addEventListener('pointerdown', ini);
+    $('cuerpo').addEventListener('pointerdown', (e) => { if (e.target.closest('.titular') && !e.target.closest('button, a')) ini(e); });
+    addEventListener('pointermove', mov); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+  })();
+
+  // ---------- Navegación por la dirección: #zona, #s-sitio, #platos, #platos/<nombre> ----------
+  // (#precios… de versiones anteriores sigue funcionando)
+  function leerRuta() {
     const h = decodeURIComponent(location.hash.slice(1));
-    st.sitio = null; st.zona = null; st.pr = null;
-    if (h === 'precios' || h.startsWith('precios/')) {
+    if (/^(platos|precios)(\/|$)/.test(h)) {
       const [, nombre, zona] = h.split('/');
-      st.pr = { nombre: nombre || null, zona: zona || null };
-      marcar(null); pintarCuerpo();
-      if (zona) encuadrar(st.datos.filter((r) => r.zid === zona)); else mapa?.flyTo({ ...INICIO, duration: 900 });
-      return;
+      if (zona) { const z = ZONAS_PRECIO.find((x) => slug(x) === zona); if (z) { [...st.f.platos].filter((k) => k.startsWith('z:')).forEach((k) => st.f.platos.delete(k)); st.f.platos.add(`z:${z}`); } }
+      return nombre ? { v: 'plato', nombre } : { v: 'platos' };
     }
-    if (h.startsWith('s-') && st.datos.some((r) => r.id === h.slice(2))) st.sitio = h.slice(2);
-    else if (st.datos.some((r) => r.zid === h)) st.zona = h;
-    if (st.sitio || st.zona) { st.q = ''; $('q').value = ''; }
-    const zona = st.zona ?? st.datos.find((r) => r.id === st.sitio)?.zid;
-    if (zona !== st.filtroZona) filtrar(null, null);
-    pintarCuerpo();
-    if (st.sitio) {
-      const r = st.datos.find((x) => x.id === st.sitio);
-      st.zona = r.zid;
-      marcar(r.id);
-      mapa?.flyTo({ center: [r.lng, r.lat], zoom: Math.max(mapa.getZoom(), 14), duration: 900 });
-    } else {
-      marcar(null);
-      if (st.zona) encuadrar(visibles().filter((r) => r.zid === st.zona));
-      else mapa?.flyTo({ ...INICIO, duration: 900 });
-    }
+    if (h.startsWith('s-') && st.datos.some((r) => r.id === h.slice(2))) return { v: 'sitio', id: h.slice(2) };
+    if (st.datos.some((r) => r.zid === h)) return { v: 'lista', zid: h };
+    return { v: 'inicio' };
+  }
+  // Pila propia para que «volver» use el historial cuando se llegó navegando, y si no, suba un nivel.
+  const pila = [];
+  function alCambiar() {
+    const h = location.hash;
+    if (pila.at(-2) === h) pila.pop(); else pila.push(h);
+    st.r = leerRuta();
+    if (st.r.v === 'plato' && st.r.nombre !== st.platoAntes) { st.unidad = null; st.platoAntes = st.r.nombre; }
+    const eje = st.r.v === 'platos' || st.r.v === 'plato' ? 'platos' : st.r.v === 'sitio' ? st.eje : 'sitios';
+    fijarZona(st.r.v === 'lista' ? st.r.zid : st.r.v === 'sitio' ? st.datos.find((r) => r.id === st.r.id).zid : null);
+    ponerEje(eje);
+    cerrarCapas();
+    pintar();
+  }
+  function atras() {
+    if (pila.length > 1) return history.back();
+    const r = st.r;
+    location.hash = r.v === 'sitio' ? st.datos.find((x) => x.id === r.id).zid : r.v === 'plato' ? 'platos' : '';
+  }
+  function ponerEje(e) {
+    st.eje = e;
+    document.querySelectorAll('[data-eje]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.eje === e));
+    document.body.classList.toggle('en-platos', e === 'platos');
+    $('modo').classList.remove('abierto');
+  }
+
+  let turno = 0;
+  async function pintar() {
+    const yo = ++turno, r = st.r;
+    const html = r.v === 'sitio' ? vistaSitio(r.id) : r.v === 'lista' ? vistaLista(r.zid) : r.v === 'plato' ? await vistaPlato(r.nombre) : r.v === 'platos' ? await vistaPlatos() : vistaInicio();
+    if (yo !== turno) return;   // llegó otra navegación mientras se cargaba
+    $('cuerpo').innerHTML = html; $('cuerpo').scrollTop = 0;
+    if (r.v !== 'inicio' && r.v !== 'platos' && movil() && altura() > 0.5) fijar(0.45);
+    if ($('filtros').classList.contains('abierta')) pintarFiltros();
   }
 
   // ---------- Eventos ----------
-  $('grupos').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.g === '*chefs') st.chefs = !st.chefs;
-    else if (b.dataset.g === '*x') st.x = !st.x;
-    else if (b.dataset.g === '*voces') st.voces = !st.voces;
-    else if (b.dataset.g === '*google') st.google = !st.google;
-    else st.grupo = b.dataset.g || null;
-    pintarGrupos();
-    mapa?.getSource('sitios')?.setData(geojson());
-    // Se sale de la lista o ficha abierta sin pasar por hashchange (que volvería a centrar en España).
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    st.sitio = null; st.zona = null; marcar(null); pintarCuerpo();
-    if (st.grupo) encuadrar(visibles()); else mapa?.flyTo({ ...INICIO, duration: 900 });
-  });
-  $('cuerpo').addEventListener('click', (e) => {
-    const f = e.target.closest('[data-f]');
-    if (f) {
-      e.preventDefault();
-      if (st.sitio) { const z = st.datos.find((r) => r.id === st.sitio).zid; filtrar(f.dataset.f, z); location.hash = z; return; }
-      filtrar(st.filtro === f.dataset.f ? null : f.dataset.f, st.zona);
-      pintarCuerpo();
-      encuadrar(visibles().filter((r) => r.zid === st.zona));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button, a'); if (!b) return;
+    const d = b.dataset;
+    if (b.id === 'abrir-menu') return abrir('menu');
+    if (b.id === 'abrir-busqueda') return abrir('busqueda');
+    if (b.id === 'copiar-mcp') {
+      const u = `${location.origin}/mcp`;
+      navigator.clipboard?.writeText(u).catch(() => {});
+      $('ayuda-mcp').hidden = false;
+      $('ayuda-mcp').innerHTML = `Copiado: <b>${esc(u)}</b>. Añádelo como conector en Claude o ChatGPT y pregúntale por sitios, platos o precios.`;
       return;
     }
-    const s = e.target.closest('[data-s]');
-    if (s) location.hash = `s-${s.dataset.s}`;
-    const c = e.target.closest('[data-carta]'); if (c) { verCarta(c.dataset.carta); return; }
-    const z = e.target.closest('[data-pz]'); if (z) { location.hash = `precios/${encodeURIComponent(st.pr.nombre)}${z.dataset.pz ? `/${z.dataset.pz}` : ''}`; return; }
-    if (e.target.closest('[data-volver]') && st.pr) { location.hash = st.pr.nombre ? 'precios' : ''; return; }
-    if (e.target.closest('[data-volver]')) location.hash = st.sitio ? st.datos.find((r) => r.id === st.sitio).zid : '';
+    if ('abrirFiltros' in d) { pintarFiltros(); return abrir('filtros'); }
+    if (d.eje) {
+      // En móvil, la burbuja del modo primero se abre; se elige con el segundo toque.
+      if (movil() && !$('modo').classList.contains('abierto')) { $('modo').classList.add('abierto'); return; }
+      $('modo').classList.remove('abierto');
+      const h = d.eje === 'platos' ? '#platos' : '#';
+      if (location.hash === h || (h === '#' && !location.hash)) { ponerEje(d.eje); return pintar(); }
+      location.hash = h; return;
+    }
+    if (d.cat) { st.cat = +d.cat; return pintarFiltros(); }
+    if (d.f) {
+      const f = filtros(), k = d.f;
+      if (f.has(k)) f.delete(k);
+      else { if (k.startsWith('z:')) [...f].filter((x) => x.startsWith('z:')).forEach((x) => f.delete(x)); f.add(k); }   // una sola lista a la vez
+      return pintar();
+    }
+    if ('cerrar' in d) return cerrarCapas();
+    if (d.quitar) { filtros().delete(d.quitar); return pintar(); }
+    if ('atras' in d) return atras();
+    if (d.unidad) { st.unidad = d.unidad; return pintar(); }
+    if (d.plato) { e.preventDefault(); location.hash = `platos/${encodeURIComponent(d.plato)}`; return; }
+    if (d.etq) { st.f.sitios.add(`e:${d.etq}`); return; }   // el enlace lleva a su lista, ya filtrada
+    if (d.carta) return verCarta(d.carta);
   });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#modo')) $('modo').classList.remove('abierto'); });
+  $('capa').addEventListener('click', cerrarCapas);
   let espera;
-  $('q').addEventListener('input', (e) => {
-    clearTimeout(espera);
-    espera = setTimeout(() => {
-      st.q = e.target.value.trim();
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-      st.sitio = st.zona = null; marcar(null);
-      pintarCuerpo();
-    }, 150);
-  });
-  $('cuerpo').addEventListener('input', (e) => { if (e.target.id === 'pq') { st.pr.q = e.target.value; pintarPrecios(); } });
-  addEventListener('hashchange', leerHash);
-
-  // Tarjeta del autor
-  const tarjeta = $('tarjeta'), autor = $('autor');
-  const verTarjeta = (si) => { tarjeta.hidden = !si; autor.setAttribute('aria-expanded', si); };
-  autor.addEventListener('click', () => verTarjeta(tarjeta.hidden));
-  addEventListener('click', (e) => { if (!e.target.closest('.autor')) verTarjeta(false); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') verTarjeta(false); });
+  $('q').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => buscar(e.target.value), 120); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarCapas(); });
+  addEventListener('hashchange', alCambiar);
+  addEventListener('resize', relleno);
 
   // ---------- Arranque ----------
-  pintarGrupos();
   Promise.all([
     fetch(DATOS).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }),
     fetch(ETIQUETAS).then((r) => (r.ok ? r.text() : '')).catch(() => ''),
     fetch(DOMINIOS_CSV).then((r) => (r.ok ? r.text() : '')).catch(() => ''),
+    pj('indice.json'),
     crearMapa(),
-  ]).then(([txt, etq, doms]) => {
+  ]).then(([txt, etq, doms, indice]) => {
     parseCSV(doms).forEach((d) => DOMINIOS.set(d.dominio, d));
     st.etiquetas = new Map(parseCSV(etq).map((e) => [e.id, e.nombre]));
     st.datos = parseCSV(txt).map(normalizar).filter(Boolean);
-    mapa.getSource('sitios').setData(geojson());
-    leerHash();
-    pj('indice.json').then((i) => { PR.indice = i; if (!st.q && (st.sitio || (!st.zona && !st.pr))) pintarCuerpo(); });
+    PR.indice = indice ?? {};
+    const zonaDe = new Map(st.datos.map((r) => [r.id, r.zona]));
+    ZONAS_PRECIO = [...new Set(Object.keys(PR.indice).map((id) => zonaDe.get(id)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    mapa.on('click', (e) => { if (movil() && !mapa.queryRenderedFeatures(e.point, { layers: ['grupos', 'puntos'] }).length) fijar(0.86); });
+    alCambiar();
   }).catch((e) => { $('cuerpo').innerHTML = `<p class="vacio">No se ha podido cargar el mapa (${esc(e.message)}).</p>`; });
 }
