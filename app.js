@@ -435,7 +435,9 @@
     const us = Object.entries(d.u).sort((a, b) => Object.keys(b[1]['*'] ?? {}).length - Object.keys(a[1]['*'] ?? {}).length || JSON.stringify(b[1]).length - JSON.stringify(a[1]).length);
     const [u, z] = us.find(([x]) => x === st.unidad) ?? us[0];
     const zf = zonaOn(), clave = zf && z[zf] ? zf : '*';
-    const serie = Object.entries(z[clave] ?? {}).sort(), ult = serie.at(-1), pri = serie[0];
+    // La evolución solo con los años que tienen al menos 3 sitios: con uno o dos, la mediana es ruido.
+    const todos = Object.entries(z[clave] ?? {}).sort(), fiables = todos.filter(([, v]) => v[0] >= 3);
+    const serie = fiables.length ? fiables : todos.slice(-1), ult = serie.at(-1), pri = serie[0];
     const sube = serie.length > 1 ? Math.round((ult[1][1] / pri[1][1] - 1) * 100) : null;
     // Evolución: mediana por año y, en gris, del cuartil bajo al alto.
     const W = 440, H = 110, xs = (i) => (serie.length > 1 ? (i / (serie.length - 1)) * (W - 30) + 15 : W / 2);
