@@ -11,7 +11,7 @@
 /* MAQUETA de navegación con el mapa y los datos reales. No es la app. */
 :root { --bg: #fff; --ink: #111; --gris: #8a8a8a; --linea: #ececec; --suave: #f4f4f4; --acento: #e5322d;
   --fuente: "Helvetica Neue", Helvetica, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --panel: 500px; --sombra: 0 1px 10px rgb(0 0 0 / .09) }
+  --panel: 500px; --sombra: 0 1px 10px rgb(0 0 0 / .09); --sel: #ebebeb }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none }
 body { background: #ddd; color: var(--ink); font: 16px/1.45 var(--fuente) }
@@ -36,7 +36,7 @@ ul { list-style: none; margin: 0; padding: 0 }
 .pildora b small { display: block; font-weight: 400; font-size: 12px; color: var(--gris) }
 .modo { display: flex; gap: 2px; padding: 4px; width: 270px }
 .modo button { flex: 1; height: 40px; border: 0; border-radius: 20px; background: none; color: var(--gris); font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 7px }
-.modo button[aria-pressed=true] { background: var(--ink); color: #fff; font-weight: 600 }
+.modo button[aria-pressed=true] { background: var(--sel); color: var(--ink); font-weight: 600 }
 .modo svg, .lupa svg { flex: none }
 .hueco { flex: 1; pointer-events: none }
 .lupa { display: flex; align-items: center; gap: 8px; width: 340px; padding: 0 16px; color: var(--gris); text-align: left }
@@ -55,15 +55,17 @@ ul { list-style: none; margin: 0; padding: 0 }
 .donde { margin: -4px 0 0; color: var(--gris); font-size: 14px }
 .donde button { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline; text-decoration-color: #ccc; text-underline-offset: 3px; font-size: inherit }
 
-/* Afinar: un solo control y los filtros activos a su lado */
-.afinar { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none }
-.afinar::-webkit-scrollbar { display: none }
-.afinar .cuenta { flex: none; margin-right: 6px; color: var(--gris); font-size: 15px }
-.filtrar { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 999px; background: var(--bg); font-size: 14px }
-.chip { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 999px; background: var(--bg); font-size: 14px; white-space: nowrap }
-.chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff }
-.chip.x::after { content: ' ×'; opacity: .7 }
-
+/* Filtro (solo icono) en la fila del título; debajo, los activos y el recuento a la derecha */
+.icono { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 50%; background: none; color: var(--ink) }
+.icono:hover, .icono.activo { background: var(--suave) }
+.icono i { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: #fff; font: 600 10px/16px var(--fuente) }
+.activos { display: flex; align-items: center; gap: 10px; min-height: 34px; margin: 0 0 6px }
+.activos .chips { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none }
+.activos .chips::-webkit-scrollbar { display: none }
+.activos .cuenta { flex: none; margin-left: auto; color: var(--gris); font-size: 14px; white-space: nowrap }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 12px; border: 0; border-radius: 999px; background: var(--sel); font-size: 13px; white-space: nowrap }
+.chip span { color: var(--gris); font-size: 15px; line-height: 1 }
+.fila.vacia { color: #bbb }
 .sub { color: var(--gris); margin: 0 0 12px; font-size: 15px }
 h3 { margin: 22px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris) }
 h3 button { border: 0; background: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit }
@@ -98,6 +100,7 @@ svg.linea { width: 100%; height: auto; display: block; margin-top: 8px; overflow
 .capa { position: fixed; z-index: 50; inset: 0; background: rgb(0 0 0 / .2); opacity: 0; pointer-events: none; transition: opacity .2s }
 .capa.abierta { opacity: 1; pointer-events: auto }
 .modal { position: fixed; z-index: 60; background: var(--bg); box-shadow: 0 10px 40px rgb(0 0 0 / .2); transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s; opacity: 0; pointer-events: none }
+.modal:not(.abierta) { visibility: hidden; transition: transform .28s, opacity .2s, visibility 0s .28s }
 .modal.abierta { opacity: 1; pointer-events: auto; transform: none !important }
 #menu { top: 68px; left: 12px; width: 320px; border-radius: 16px; padding: 8px; transform: translateY(-8px) }
 #menu .fila { padding: 12px 10px; border-bottom: 0; border-radius: 10px }
@@ -106,12 +109,21 @@ svg.linea { width: 100%; height: auto; display: block; margin-top: 8px; overflow
 #busqueda { top: 0; right: 0; bottom: 0; width: 420px; padding: max(12px, env(safe-area-inset-top)) 16px 16px; display: flex; flex-direction: column; transform: translateX(30px) }
 .campo { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 24px; font-size: 16px; background: var(--bg) }
 #busqueda .cuerpo { padding: 0 4px }
-#filtros { left: 12px; top: 72px; width: calc(var(--panel) - 24px); max-height: calc(100% - 96px); border-radius: 18px; padding: 8px 20px 20px; overflow-y: auto; transform: translateY(8px) }
-#filtros h2 { font-size: 22px; margin: 12px 0 0 }
-.grupo { display: flex; flex-wrap: wrap; gap: 8px }
-.pie { display: flex; gap: 8px; margin-top: 22px }
-.pie button { flex: 1; height: 46px; border-radius: 12px; border: 1px solid var(--linea); background: var(--bg); font-weight: 600 }
-.pie button.prin { background: var(--ink); color: #fff; border-color: var(--ink) }
+/* Panel de filtros: flota sobre la tarjeta, translúcido. Categorías abajo, opciones encima. */
+#filtros { left: 24px; bottom: 24px; width: calc(var(--panel) - 48px); display: flex; flex-direction: column; gap: 8px; background: none; box-shadow: none; transform: translateY(10px) }
+.opciones, .cats { border-radius: 18px; background: rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 24px rgb(0 0 0 / .12); border: 1px solid rgb(0 0 0 / .05) }
+.opciones { max-height: 46dvh; overflow-y: auto; padding: 10px 8px }
+.opciones button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #555 }
+.opciones button[aria-pressed=true] { color: var(--ink); font-weight: 600; background: rgb(0 0 0 / .05) }
+.opciones button[aria-pressed=true]::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink) }
+.cats { display: flex; align-items: center; height: 52px; padding: 0 4px 0 8px; border-radius: 26px }
+.cats .carril { flex: 1; display: flex; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 88%, transparent) }
+.cats .carril::-webkit-scrollbar { display: none }
+.cats .carril button { position: relative; flex: none; padding: 8px 12px; border: 0; background: none; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gris); white-space: nowrap }
+.cats .carril button[aria-pressed=true] { color: var(--ink); font-weight: 600 }
+.cats .carril button i { position: absolute; top: 6px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink) }
+.cerrar { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1 }
+.capa.clara { background: none }
 .nota-maqueta { position: fixed; z-index: 15; right: 12px; bottom: 12px; padding: 6px 10px; border-radius: 8px; background: rgb(255 255 255 / .9); font-size: 12px; color: var(--gris) }
 
 /* ---------- Móvil: burbujas compactas y hoja inferior de tres alturas ---------- */
@@ -137,7 +149,7 @@ svg.linea { width: 100%; height: auto; display: block; margin-top: 8px; overflow
   .rejilla { grid-template-columns: 1fr }
   #menu { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; border-radius: 20px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); transform: translateY(20px) }
   #busqueda { left: 0; width: 100%; transform: translateY(12px) }
-  #filtros { left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 85dvh; border-radius: 20px 20px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateY(100%) }
+  #filtros { left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)) }
   .nota-maqueta { display: none }
 }
 </style>
@@ -242,39 +254,48 @@ function pines(lista) {
 const centro = (rs) => [rs.reduce((a, r) => a + +r.lng, 0) / rs.length, rs.reduce((a, r) => a + +r.lat, 0) / rs.length];
 
 // ---------- Estado y navegación (con historial: el «atrás» del móvil funciona) ----------
-// Dos modos de explorar. «Dónde» es la navegación (todo → lista → sitio); «qué tipo de sitio» son los filtros,
-// que afinan lo que estés viendo, sea todo o una lista.
-const st = { eje: 'sitios', filtros: new Set(), ruta: [] };
+// Dos modos de explorar. En los dos, «dónde» es la navegación y los filtros afinan lo que estés viendo.
+const st = { eje: 'sitios', f: { sitios: new Set(), platos: new Set() }, ruta: [], cat: 0 };
 const GRUPOS = ['España', 'Portugal', 'Italia', 'Paradas de carretera'];
-const FILTROS = [
-  ['La selección de Pablo', [['chefs', 'Recomendado por chefs'], ['tuit', 'Con tuit de Pablo']]],
-  ['Lo que dicen otros', [['voces', 'Reseña de varias fuentes'], ['critica', 'Con crítica firmada'], ['google', 'Google 4,5+ · +900']]],
-  ['Precio por persona', [['p25', 'Hasta 25 €'], ['p50', '25–50 €'], ['p51', 'Más de 50 €'], ['menu', 'Con menú del día']]],
-];
-const NOMBRE_F = Object.fromEntries(FILTROS.flatMap(([, fs]) => fs));
+const TIPOS = { plato: ['entrante', 'principal', 'postre'], vino: ['vino'], bebida: ['cerveza', 'bebida', 'cafe'], menu: ['menu'] };
+let ZONAS_PRECIO = [];   // listas con algún sitio con carta
+const FILTROS = {
+  sitios: () => [
+    ['Selección de Pablo', [['chefs', 'Recomendado por chefs'], ['tuit', 'Con tuit de Pablo']]],
+    ['Qué dicen otros', [['voces', 'Reseña de varias fuentes'], ['critica', 'Con crítica firmada'], ['google', 'Google 4,5+ · más de 900']]],
+    ['Precio', [['p25', 'Hasta 25 € por persona'], ['p50', 'De 25 a 50 €'], ['p51', 'Más de 50 €'], ['menu', 'Con menú del día']]],
+  ],
+  platos: () => [
+    ['Tipo', [['t:plato', 'Platos'], ['t:vino', 'Vinos'], ['t:bebida', 'Cervezas, cafés y bebidas'], ['t:menu', 'Menús']]],
+    ['Lista', ZONAS_PRECIO.map((z) => [`z:${z}`, z])],
+  ],
+};
+const filtros = () => st.f[st.eje];
+const nombreF = (k) => FILTROS[st.eje]().flatMap(([, fs]) => fs).find(([x]) => x === k)?.[1] ?? k;
 const cumple = (r) => {
   const p = D.indice[r.id]?.orientativo, g = (r.puntuaciones || '').split('\n').some((l) => { const [f, n, , k] = l.split('|'); return /^google/i.test(f) && parseFloat(n?.replace(',', '.')) >= 4.5 && +k > 900; });
   const t = { chefs: !!r.recomienda, tuit: !!r.tuits, critica: !!r.criticas, voces: !!r.criticas || (r.informe.split('## Fuentes')[1] || '').split('\n').filter((l) => l.startsWith('- ')).length >= 3, google: g,
     p25: p && p[1] <= 25, p50: p && p[0] >= 20 && p[1] <= 55, p51: p && p[0] > 50, menu: !!D.indice[r.id]?.menu_dia };
-  return [...st.filtros].every((f) => t[f]);
+  // Dentro de un mismo grupo (p. ej. los precios) basta con uno; entre grupos, todos.
+  return FILTROS.sitios().every(([, fs]) => { const on = fs.filter(([k]) => st.f.sitios.has(k)); return !on.length || on.some(([k]) => t[k]); });
 };
-const ambito = () => { const l = [...st.ruta].reverse().find((p) => p.lista)?.lista; return l ? D.sitios.filter((r) => r.zona === l) : D.sitios; };
+const tiposOn = () => [...st.f.platos].filter((k) => k.startsWith('t:')).flatMap((k) => TIPOS[k.slice(2)]);
+const zonaOn = () => [...st.f.platos].find((k) => k.startsWith('z:'))?.slice(2);
 function ir(paso) { st.ruta.push(paso); history.pushState(st.ruta.length, ''); pintar(); }
 addEventListener('popstate', () => { st.ruta.pop(); cerrarCapas(); pintar(); });
 function eje(e) {
-  st.eje = e; st.ruta = [];
+  st.eje = e; st.ruta = []; st.cat = 0;
   document.querySelectorAll('[data-eje]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.eje === e));
   $('vista').classList.toggle('platos', e === 'platos'); $('modo').classList.remove('abierto'); pintar();
 }
 
 // ---------- Piezas ----------
 const FLECHA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-const titular = (t, atras, grande) => `<div class="titular${grande ? ' grande' : ''}">${atras ? `<button class="atras" data-atras aria-label="Volver">${FLECHA}</button>` : ''}<h1>${esc(t)}</h1></div>`;
-function afinar(n, en) {
-  return `<div class="afinar"><span class="cuenta">${en ? `${esc(en)} · ` : ''}${num(n)} sitios</span>
-    <button class="filtrar" data-abrir-filtros><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrar</button>
-    ${[...st.filtros].map((f) => `<button class="chip x" aria-pressed="true" data-quitar="${f}">${esc(NOMBRE_F[f])}</button>`).join('')}</div>`;
-}
+const AJUSTES = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+// Fila del título: volver (si hay a dónde), título y, a la derecha, el filtro (solo icono)
+const titular = (t, { atras = true, grande = false, filtro = true } = {}) => `<div class="titular${grande ? ' grande' : ''}">${atras ? `<button class="atras" data-atras aria-label="Volver">${FLECHA}</button>` : ''}<h1>${esc(t)}</h1>${filtro ? `<button class="icono${filtros().size ? ' activo' : ''}" data-abrir-filtros aria-label="Filtrar">${AJUSTES}${filtros().size ? `<i>${filtros().size}</i>` : ''}</button>` : ''}</div>`;
+// Debajo: los filtros activos y, al final, el recuento (es su consecuencia)
+const activos = (cuenta) => `<div class="activos"><div class="chips">${[...filtros()].map((f) => `<button class="chip" data-quitar="${esc(f)}">${esc(nombreF(f))}<span aria-hidden="true">×</span></button>`).join('')}</div><span class="cuenta">${cuenta}</span></div>`;
 
 // ---------- Pintar ----------
 async function pintar() {
@@ -282,52 +303,59 @@ async function pintar() {
   $('cuerpo').innerHTML = paso?.sitio ? await vistaSitio(paso.sitio) : paso?.plato ? await vistaPlato(paso.plato) : paso?.lista ? vistaLista(paso.lista) : st.eje === 'sitios' ? vistaInicio() : vistaPlatos();
   $('cuerpo').scrollTop = 0;
   if (paso && movil() && altura() > 0.5) fijar(0.45);
+  if ($('filtros').classList.contains('abierta')) pintarFiltros();
 }
 function vistaInicio() {
   const vs = D.sitios.filter(cumple), z = new Map(); vs.forEach((r) => z.set(r.zona, (z.get(r.zona) ?? 0) + 1));
   pines([]); puntos(vs); encuadrar(-3.7, 40.0, 5.2);
   const listas = (g) => [...new Set(D.sitios.filter((r) => r.grupo === g).map((r) => r.zona))].sort((a, b) => a.localeCompare(b, 'es'));
-  return titular('Las listas de Pablo', false, true) + afinar(vs.length) +
-    GRUPOS.map((g) => { const ls = listas(g); return ls.length === 1
-      ? `<h3>&nbsp;</h3><button class="fila" data-lista="${esc(ls[0])}"><span>${esc(g)}</span><small>${z.get(ls[0]) ?? 0}</small></button>`
-      : `<h3>${esc(g)}</h3><div class="rejilla">${ls.map((n) => `<button class="fila" data-lista="${esc(n)}"><span>${esc(n)}</span><small>${z.get(n) ?? 0}</small></button>`).join('')}</div>`; }).join('');
+  const fila = (n, t = n) => `<button class="fila${z.get(n) ? '' : ' vacia'}" data-lista="${esc(n)}"><span>${esc(t)}</span><small>${z.get(n) ?? 0}</small></button>`;
+  return titular('Las listas de Pablo', { atras: false, grande: true }) + activos(`${num(vs.length)} sitios`) +
+    GRUPOS.map((g) => { const ls = listas(g); return ls.length === 1 ? `<h3>&nbsp;</h3>${fila(ls[0], g)}` : `<h3>${esc(g)}</h3><div class="rejilla">${ls.map((n) => fila(n)).join('')}</div>`; }).join('');
 }
 function vistaLista(n) {
   const todos = D.sitios.filter((r) => r.zona === n), rs = todos.filter(cumple).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   pines([]); puntos(rs); encuadrarTodos((rs.length ? rs : todos).map((r) => [+r.lng, +r.lat]), 12);
-  return titular(n, true) + afinar(rs.length, todos[0]?.grupo !== n && todos[0]?.grupo) +
+  return titular(n) + activos(`${num(rs.length)} de ${num(todos.length)} sitios`.replace(/^(\d+) de \1 /, '$1 ')) +
     rs.map((r) => { const p = D.indice[r.id]?.orientativo; return `<button class="fila" data-sitio="${r.id}"><span>${esc(r.nombre)}${r.recomienda ? ' <span class="recom">●</span>' : ''}</span><small>${p ? `${p[0]}–${p[1]} €` : esc(r.localidad)}</small></button>`; }).join('') +
     (rs.length ? '' : `<p class="sub" style="margin-top:16px">Ningún sitio de ${esc(n)} cumple estos filtros.</p>`);
 }
 function vistaPlatos() {
   pines([]); puntos([]); encuadrar(-3.7, 40.0, 5.2);
-  const SEC = [['Platos', ['entrante', 'principal', 'postre']], ['Vinos', ['vino']], ['Cervezas, cafés y bebidas', ['cerveza', 'bebida', 'cafe']], ['Menús', ['menu']]];
-  return titular('Platos y vinos', false, true) + `<p class="sub">Lo que cuestan en las cartas de ${num(Object.keys(D.indice).length)} sitios, y cómo han cambiado con los años.</p>
-    <div class="destacados">${['croquetas', 'caña', 'tarta de queso', 'tinto ribera del duero', 'pulpo a la gallega'].map((n) => `<button class="chip" data-plato="${esc(n)}">${esc(n)}</button>`).join('')}</div>` +
-    SEC.map(([t, cs]) => { const ns = D.nombres.filter(([, c, k]) => cs.includes(c) && k >= 2).slice(0, 8); return ns.length ? `<h3>${t}</h3>${ns.map(([n, , k]) => `<button class="fila" data-plato="${esc(n)}"><span>${esc(n)}</span><small>${k} sitios</small></button>`).join('')}` : ''; }).join('');
+  const SEC = [['Platos', 'plato'], ['Vinos', 'vino'], ['Cervezas, cafés y bebidas', 'bebida'], ['Menús', 'menu']];
+  const ts = [...st.f.platos].filter((k) => k.startsWith('t:')).map((k) => k.slice(2)), z = zonaOn();
+  const secs = SEC.filter(([, k]) => !ts.length || ts.includes(k));
+  let total = 0;
+  const html = secs.map(([t, k]) => { const ns = D.nombres.filter(([, c, n]) => TIPOS[k].includes(c) && n >= 2); total += ns.length;
+    return ns.length ? `<h3>${t}</h3>${ns.slice(0, ts.length ? 40 : 6).map(([n, , c]) => `<button class="fila" data-plato="${esc(n)}"><span>${esc(n)}</span><small>${c} sitios</small></button>`).join('')}` : ''; }).join('');
+  return titular('Platos y vinos', { atras: false, grande: true }) + activos(`${num(total)} ${ts.length === 1 ? { plato: 'platos', vino: 'vinos', bebida: 'bebidas', menu: 'menús' }[ts[0]] : 'nombres'}`) +
+    `<p class="sub">Lo que cuestan en las cartas${z ? ` de ${esc(z)}` : ''} y cómo han cambiado con los años. Busca uno con la lupa o elige.</p>` + html;
 }
 async function vistaPlato(nombre) {
+  const T = nombre[0].toUpperCase() + nombre.slice(1);
   const d = (await pj(`resumen/${(slug(nombre) || '_').slice(0, 2)}.json`))?.[nombre];
-  if (!d) { pines([]); puntos([]); return titular(nombre[0].toUpperCase() + nombre.slice(1), true) + `<p class="sub">Aún no hay precios de “${esc(nombre)}” (la maqueta usa los datos del piloto, unos 25 sitios).</p>`; }
+  if (!d) { pines([]); puntos([]); return titular(T) + `<p class="sub">Aún no hay precios de “${esc(nombre)}” (la maqueta usa los datos del piloto, unos 25 sitios).</p>`; }
   const [u, z] = Object.entries(d.u).sort((a, b) => Object.keys(b[1]['*'] ?? {}).length - Object.keys(a[1]['*'] ?? {}).length || JSON.stringify(b[1]).length - JSON.stringify(a[1]).length)[0];
-  const serie = Object.entries(z['*'] ?? {}).sort(), ult = serie.at(-1), pri = serie[0];
+  const zf = zonaOn(), clave = zf && z[zf] ? zf : '*';
+  const serie = Object.entries(z[clave] ?? {}).sort(), ult = serie.at(-1), pri = serie[0];
   const sube = serie.length > 1 ? Math.round((ult[1][1] / pri[1][1] - 1) * 100) : null;
   const W = 440, H = 110, xs = (i) => (serie.length > 1 ? (i / (serie.length - 1)) * (W - 30) + 15 : W / 2), vals = serie.flatMap(([, v]) => [v[2], v[3]]), lo = Math.min(...vals) * .9, hi = Math.max(...vals) * 1.08, ys = (v) => H - 18 - ((v - lo) / (hi - lo || 1)) * (H - 36);
   const banda = serie.map(([, v], i) => `${xs(i)},${ys(v[3])}`).join(' ') + ' ' + serie.map(([, v], i) => `${xs(i)},${ys(v[2])}`).reverse().join(' ');
   const svg = `<svg class="linea" viewBox="0 0 ${W} ${H}"><polygon points="${banda}" fill="#efefef"/><polyline points="${serie.map(([, v], i) => `${xs(i)},${ys(v[1])}`).join(' ')}" fill="none" stroke="#111" stroke-width="2"/>${serie.map(([a, v], i) => `<circle cx="${xs(i)}" cy="${ys(v[1])}" r="3.5" fill="#111"/><text x="${xs(i)}" y="${H - 2}" font-size="11" text-anchor="middle" fill="#8a8a8a">${a}</text>`).join('')}</svg>`;
   const zonas = Object.entries(z).filter(([k]) => k !== '*').map(([k, a]) => { const y = Object.keys(a).sort().pop(); return [k, a[y][1], a[y][0], y]; }).sort((a, b) => a[1] - b[1]);
   const maxz = Math.max(...zonas.map((x) => x[1])), donde = [];
-  for (const [k] of zonas) for (const [id, anio, precio, uu] of (((await pj(`zona/${slug(k)}.json`)) ?? {})[nombre] ?? [])) if (uu === u) donde.push([id, anio, precio]);
+  for (const [k] of zonas) if (clave === '*' || k === clave) for (const [id, anio, precio, uu] of (((await pj(`zona/${slug(k)}.json`)) ?? {})[nombre] ?? [])) if (uu === u) donde.push([id, anio, precio]);
   donde.sort((a, b) => a[2] - b[2]);
   const ss = donde.map(([id]) => D.sitios.find((x) => x.id === id)).filter(Boolean);
   puntos([]); pines(donde.map(([id, , p]) => { const r = D.sitios.find((x) => x.id === id); return r && [+r.lng, +r.lat, eur(p), () => ir({ sitio: id })]; }).filter(Boolean)); encuadrarTodos(ss.map((r) => [+r.lng, +r.lat]), 11);
   const U = { racion: 'la ración', media: 'la media', tapa: 'la tapa', unidad: 'la unidad', copa: 'la copa', botella: 'la botella', kg: 'el kilo', persona: 'por persona', menu: 'el menú', otro: '' };
-  return titular(nombre[0].toUpperCase() + nombre.slice(1), true) +
+  return titular(T) + activos(`${donde.length} sitios`) +
+    (zf && clave === '*' ? `<p class="sub">Aún no hay precios en ${esc(zf)}; abajo, todas las listas.</p>` : '') +
     `<div class="cifra"><b>${eur(ult[1][1])}</b><span>${U[u] ?? ''}, mediana ${ult[0]}</span></div>
-    <p class="sub">Entre ${eur(ult[1][2])} y ${eur(ult[1][3])} en la mitad de los sitios · ${donde.length || ult[1][0]} sitios con carta</p>
+    <p class="sub">Entre ${eur(ult[1][2])} y ${eur(ult[1][3])} en la mitad de los sitios</p>
     ${sube !== null ? `<span class="sube">${sube >= 0 ? '+' : ''}${sube} % desde ${pri[0]}</span>` : ''}
     <h3>Evolución</h3>${svg}
-    ${zonas.length > 1 ? `<h3>Por lista</h3><ul class="barras">${zonas.map(([k, m]) => `<li><span>${esc(k)}</span><i style="width:${(m / maxz) * 100}%"></i><b>${eur(m)}</b></li>`).join('')}</ul>` : ''}
+    ${zonas.length > 1 && clave === '*' ? `<h3>Por lista</h3><ul class="barras">${zonas.map(([k, m]) => `<li><span>${esc(k)}</span><i style="width:${(m / maxz) * 100}%"></i><b>${eur(m)}</b></li>`).join('')}</ul>` : ''}
     <h3>Dónde, de más barato a más caro</h3>${donde.map(([id, anio, p]) => { const r = D.sitios.find((x) => x.id === id); return r ? `<button class="fila" data-sitio="${id}"><span>${esc(r.nombre)}<br><small>${esc(r.zona)} · carta de ${anio}</small></span><b>${eur(p)}</b></button>` : ''; }).join('')}`;
 }
 async function vistaSitio(id) {
@@ -336,7 +364,7 @@ async function vistaSitio(id) {
   const top = s ? s.cartas.filter((c) => c.fecha === s.cartas[0].fecha).flatMap((c) => c.lineas).filter((l) => ['entrante', 'principal', 'postre', 'cerveza', 'vino'].includes(l.categoria)) : [];
   const mues = [...new Map(top.map((l) => [l.comun, l])).values()].slice(0, 6);
   const cr = (r.criticas || '').split('\n').filter(Boolean).map((l) => l.split('|'));
-  return titular(r.nombre, true) +
+  return titular(r.nombre, { filtro: false }) +
     `<p class="donde">${esc(r.localidad || r.zona)} · <button data-lista="${esc(r.zona)}">${esc(r.zona)}</button>${p?.orientativo ? ` · ${p.orientativo[0]}–${p.orientativo[1]} €` : ''}</p>
     <div class="acciones"><a class="prin" href="#">Cómo llegar</a><a href="#">Reservar</a><a href="#">Compartir</a><a href="#">Guardar</a></div>
     ${r.plato ? `<p style="font-size:18px;margin:16px 0 4px">Pide: <b>${esc(r.plato)}</b></p>` : ''}
@@ -363,14 +391,16 @@ function buscar(q) {
 }
 
 // ---------- Capas ----------
-function abrir(id) { cerrarCapas(); $(id).classList.add('abierta'); $('capa').classList.add('abierta'); if (id === 'busqueda') { $('q').value = ''; buscar(''); setTimeout(() => $('q').focus(), 50); } }
-function cerrarCapas() { document.querySelectorAll('.modal.abierta, .capa.abierta').forEach((x) => x.classList.remove('abierta')); }
+function abrir(id) { cerrarCapas(); $(id).classList.add('abierta'); $('capa').classList.add('abierta', id === 'filtros' ? 'clara' : 'oscura'); if (id === 'busqueda') { $('q').value = ''; buscar(''); setTimeout(() => $('q').focus(), 50); } }
+function cerrarCapas() { document.querySelectorAll('.modal.abierta, .capa.abierta').forEach((x) => x.classList.remove('abierta', 'clara', 'oscura')); }
+// Filtros: panel flotante translúcido. Abajo, las categorías; encima, sus opciones. Se aplican al tocarlas.
 function pintarFiltros() {
-  const en = [...st.ruta].reverse().find((p) => p.lista)?.lista;
-  $('filtros').innerHTML = `<h2>Filtrar ${en ? esc(en) : 'todos los sitios'}</h2>${FILTROS.map(([t, fs]) => `<h3>${t}</h3><div class="grupo">${fs.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${st.filtros.has(k)}">${n}</button>`).join('')}</div>`).join('')}
-    <div class="pie"><button data-limpiar>Quitar todos</button><button class="prin" data-cerrar>Ver ${num(ambito().filter(cumple).length)} sitios</button></div>`;
+  const grupos = FILTROS[st.eje](), [, ops] = grupos[st.cat] ?? grupos[0];
+  const n = (k) => grupos.findIndex(([, fs]) => fs.some(([x]) => x === k));
+  $('filtros').innerHTML = `<div class="opciones">${ops.map(([k, t]) => `<button data-f="${esc(k)}" aria-pressed="${filtros().has(k)}">${esc(t)}</button>`).join('')}</div>
+    <div class="cats"><div class="carril">${grupos.map(([t], i) => `<button data-cat="${i}" aria-pressed="${i === st.cat}">${esc(t)}${[...filtros()].some((k) => n(k) === i) ? '<i></i>' : ''}</button>`).join('')}</div>
+    <button class="cerrar" data-cerrar aria-label="Cerrar filtros">×</button></div>`;
 }
-
 // ---------- Hoja inferior (móvil): tres alturas, arrastre con inercia ----------
 const ALTURAS = [0.86, 0.45, 0];   // fracción oculta: asomada, media, completa
 const altura = () => parseFloat(getComputedStyle($('hoja')).getPropertyValue('--y')) / 100 || 0.45;
@@ -400,10 +430,14 @@ document.addEventListener('click', (e) => {
     if (movil() && !$('modo').classList.contains('abierto')) { $('modo').classList.add('abierto'); return; }
     return eje(d.eje);
   }
-  if (d.f) { st.filtros.has(d.f) ? st.filtros.delete(d.f) : st.filtros.add(d.f); pintarFiltros(); return pintar(); }
-  if ('limpiar' in d) { st.filtros.clear(); pintarFiltros(); return pintar(); }
+  if (d.cat) { st.cat = +d.cat; return pintarFiltros(); }
+  if (d.f) {
+    const f = filtros(), k = d.f;
+    if (f.has(k)) f.delete(k); else { if (k.startsWith('z:')) [...f].filter((x) => x.startsWith('z:')).forEach((x) => f.delete(x)); f.add(k); }   // una sola lista a la vez
+    return pintar();
+  }
   if ('cerrar' in d) return cerrarCapas();
-  if (d.quitar) { st.filtros.delete(d.quitar); return pintar(); }
+  if (d.quitar) { filtros().delete(d.quitar); return pintar(); }
   if ('atras' in d) return history.back();
   if (d.lista) { cerrarCapas(); if (st.eje !== 'sitios') eje('sitios'); return ir({ lista: d.lista }); }
   if (d.plato) { cerrarCapas(); if (st.eje !== 'platos') { st.eje = 'platos'; document.querySelectorAll('[data-eje]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.eje === 'platos')); $('vista').classList.add('platos'); } return ir({ plato: d.plato }); }
@@ -415,7 +449,9 @@ $('q').addEventListener('input', (e) => buscar(e.target.value));
 addEventListener('keydown', (e) => e.key === 'Escape' && cerrarCapas());
 
 crearMapa().then(() => Promise.all([fetch('../data/restaurantes.csv').then((r) => r.text()), pj('indice.json'), pj('nombres.json')]).then(([t, i, n]) => {
-  D.sitios = parseCSV(t).filter((r) => !r.estado && r.lat); D.indice = i ?? {}; D.nombres = n ?? []; pintar();
+  D.sitios = parseCSV(t).filter((r) => !r.estado && r.lat); D.indice = i ?? {}; D.nombres = n ?? [];
+  ZONAS_PRECIO = [...new Set(Object.keys(D.indice).map((id) => D.sitios.find((r) => r.id === id)?.zona).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  pintar();
 }));
 </script>
 </body>
