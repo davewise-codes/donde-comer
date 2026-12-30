@@ -43,6 +43,7 @@ y sin servicios externos en tiempo de ejecución**.
 | `scripts/datos.sh` | Sincroniza `data/` con los datos publicados en KV (`bajar` / `subir`). |
 | `data/etiquetas.csv` | Vocabulario de filtros de Pablo: id, nombre visible, grupo y palabras para el etiquetado automático. |
 | `data/voz.md` | La voz del mapa: cómo se escribe. La lee el asistente antes de redactar. |
+| `data/dominios.csv` | Qué es cada dominio citado en los informes: `voz` (guía, prensa, crítico; con nombre), `directorio` (sin opinión) o `granja` (contenido generado: no se enlaza). Decide el filtro "Reseña de varias fuentes" (3+ voces). |
 | `data/fuentes.csv` | Fuentes de confianza (guías, críticos) con las que el asistente puede contrastar. |
 | `DECISIONES.md` | Por qué está hecho así, coste y despliegue. Léelo antes de cambiar la arquitectura. |
 | `scripts/importar-listas.py` | Trae los sitios de las listas de Google Maps al CSV. |

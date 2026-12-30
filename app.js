@@ -4,6 +4,7 @@
   // ---------- Configuración ----------
   const DATOS = 'data/restaurantes.csv';      // o la URL CSV de una hoja de Google Sheets publicada
   const ETIQUETAS = 'data/etiquetas.csv';      // vocabulario de filtros de Pablo
+  const DOMINIOS_CSV = 'data/dominios.csv';    // qué fuente es una voz, un directorio o una granja de contenido
   const MAPAS = [                              // ficheros de mapa (ver scripts/descargar-mapa.sh)
     { id: 'general', url: 'mapa/general.pmtiles', maxzoom: 7 },
     { id: 'madrid', url: 'mapa/madrid.pmtiles', minzoom: 9, maxzoom: 15, bounds: [-3.80, 40.36, -3.62, 40.48] },
@@ -18,7 +19,7 @@
   const num = (n) => n.toLocaleString('es-ES');
   const movil = () => matchMedia('(max-width: 760px)').matches;
 
-  const st = { datos: [], etiquetas: new Map(), grupo: null, chefs: false, x: false, q: '', zona: null, sitio: null, filtro: null, filtroZona: null };
+  const st = { datos: [], etiquetas: new Map(), grupo: null, chefs: false, x: false, voces: false, google: false, q: '', zona: null, sitio: null, filtro: null, filtroZona: null };
 
   // ---------- CSV ----------
   function parseCSV(txt) {
@@ -36,11 +37,31 @@
     return resto.map((f) => Object.fromEntries(cab.map((k, i) => [k.trim(), (f[i] ?? '').trim()])));
   }
 
+  // Fuentes de un informe. data/dominios.csv dice qué dominio es una voz (guía, prensa, crítico), un directorio
+  // sin opinión o una granja de contenido (páginas generadas que no se enlazan). Lo no clasificado cuenta como voz,
+  // salvo la web del propio sitio, Google, X y los dominios con nombre de negocio (suelen ser minisitios generados).
+  const DOMINIOS = new Map();
+  const host = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
+  const tipoDe = (d) => { for (let x = d; x; x = x.split('.').slice(1).join('.')) if (DOMINIOS.has(x)) return DOMINIOS.get(x); };
+  const NEGOCIO = /meson|restaurante?|cafe|bar|pizzeria|panaderia|hotel|hostal|churr|sidreria|tapas|gastrobar|taberna|albergue|asador|bodega|pasteleria|heladeria/;
+  function fuentes(r) {
+    const txt = (r.informe ?? '').split(/^## Fuentes/m)[1] ?? '';
+    const propia = host(r.web);
+    return [...new Set(txt.match(/https?:\/\/[^\s)]+/g) ?? [])].map((u) => {
+      const d = host(u), t = tipoDe(d);
+      const tipo = t?.tipo ?? (!d || (propia && (d === propia || d.endsWith('.' + propia))) || /(^|\.)(google\.[a-z.]+|goo\.gl|x\.com|twitter\.com)$/.test(d) || NEGOCIO.test(d.split('.')[0]) ? 'otra' : 'voz');
+      return { u, d, tipo, nombre: t?.nombre || d };
+    });
+  }
+  // Google: 4,5 o más con más de 900 opiniones.
+  const googleTop = (r) => (r.puntuaciones ?? '').split('\n').some((l) => { const [f, n, , k] = l.split('|'); return /^google/i.test(f) && parseFloat(String(n).replace(',', '.')) >= 4.5 && +k > 900; });
+
   function normalizar(r) {
     const lat = parseFloat(r.lat), lng = parseFloat(r.lng);
     if (!r.nombre || !isFinite(lat) || !isFinite(lng) || r.estado) return null;   // 'retirado' o 'cerrado'
+    const fs = fuentes(r);
     return {
-      ...r, lat, lng, zid: slug(r.zona), tags: (r.etiquetas ?? '').split(';').filter(Boolean),
+      ...r, lat, lng, zid: slug(r.zona), fuentes: fs, voces: new Set(fs.filter((f) => f.tipo === 'voz').map((f) => f.nombre)).size, gtop: googleTop(r), tags: (r.etiquetas ?? '').split(';').filter(Boolean),
       busca: slug([r.nombre, r.localidad, r.zona, r.plato, r.recomienda, r.nota, r.cocina, r.descripcion, r.tuits, r.informe].join(' ')),
       maps: r.maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.nombre}, ${r.localidad || r.zona}`)}`,
     };
@@ -49,7 +70,9 @@
   // Filtros de una lista: las etiquetas de Pablo, más "con reseña" y "con plato" (lo que hay que pedir).
   const FIJOS = { '*resena': ['Con reseña', (r) => r.resena], '*plato': ['Qué pedir', (r) => r.plato] };
   const cumple = (r, f) => !f || (FIJOS[f] ? FIJOS[f][1](r) : r.tags.includes(f));
-  const visibles = () => st.datos.filter((r) => (!st.grupo || r.grupo === st.grupo) && (!st.chefs || r.recomienda) && (!st.x || r.tuits) &&
+  const VOCES = 3;   // "Reseña de varias fuentes": al menos tantas voces distintas
+  const pasa = (r) => (!st.grupo || r.grupo === st.grupo) && (!st.chefs || r.recomienda) && (!st.x || r.tuits) && (!st.voces || r.voces >= VOCES) && (!st.google || r.gtop);
+  const visibles = () => st.datos.filter((r) => pasa(r) &&
     (!st.filtro || r.zid !== st.filtroZona || cumple(r, st.filtro)));
   // Un filtro pertenece a una lista: al ir a otra, se quita.
   function filtrar(f, zona) {
@@ -180,7 +203,9 @@
     $('grupos').innerHTML =
       [null, ...GRUPOS].map((g) => `<button data-g="${esc(g ?? '')}" aria-pressed="${st.grupo === g}">${esc(g === 'Paradas de carretera' ? 'Paradas' : g ?? 'Todo')}</button>`).join('') +
       `<span class="sep"></span><button class="filtro" data-g="*chefs" aria-pressed="${st.chefs}"><i></i>Recomendados por chefs</button>` +
-      `<button class="filtro" data-g="*x" aria-pressed="${st.x}">Con tuit de ${esc(AUTOR.split(' ')[0])}</button>`;
+      `<button class="filtro" data-g="*x" aria-pressed="${st.x}">Con tuit de ${esc(AUTOR.split(' ')[0])}</button>` +
+      `<button class="filtro" data-g="*voces" aria-pressed="${st.voces}" title="Reseña que cruza al menos ${VOCES} fuentes con criterio: guías, prensa y críticos">Reseña de varias fuentes</button>` +
+      `<button class="filtro" data-g="*google" aria-pressed="${st.google}" title="4,5 o más en Google, con más de 900 opiniones">Google 4,5+ · +900</button>`;
   }
 
   // Puntuaciones de terceros, cada una enlazada a su fuente. Nombres cortos para que quepan en una línea.
@@ -200,12 +225,15 @@
   // Solo se enlaza lo que sea http(s): un "javascript:" en el CSV no debe poder ejecutarse.
   const url = (u) => (/^https?:\/\//i.test(String(u ?? '').trim()) ? esc(String(u).trim()) : '#');
   const dominio = (u) => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /(^|\.)google\.|goo\.gl$/.test(h) ? 'Google Maps' : h; } catch { return u; } };
-  function informe(txt) {
-    return `<div class="informe">${txt.split(/^## /m).filter((x) => x.trim()).map((b) => {
+  function informe(r) {
+    return `<div class="informe">${r.informe.split(/^## /m).filter((x) => x.trim()).map((b) => {
       const [titulo, ...resto] = b.split('\n'), cuerpo = resto.join('\n').trim();
       if (/^fuentes/i.test(titulo)) {
-        const us = cuerpo.split('\n').map((l) => l.replace(/^-\s*/, '').trim()).filter(Boolean);
-        return `<p class="fuentes">Fuentes: ${us.map((u) => `<a href="${url(u)}" target="_blank" rel="noopener">${esc(/x\.com|twitter\.com/.test(u) ? 'X' : dominio(u))}</a>`).join(', ')}</p>`;
+        // Primero las voces (con su nombre), luego el resto; las granjas de contenido no se enlazan.
+        const a = (f) => `<a href="${url(f.u)}" target="_blank" rel="noopener">${esc(f.tipo === 'voz' ? f.nombre : /x\.com|twitter\.com/.test(f.u) ? 'X' : dominio(f.u))}</a>`;
+        const voces = r.fuentes.filter((f) => f.tipo === 'voz'), resto = r.fuentes.filter((f) => f.tipo !== 'voz' && f.tipo !== 'granja');
+        if (!voces.length && !resto.length) return '';
+        return `<p class="fuentes">${voces.length ? `Fuentes: ${voces.map(a).join(', ')}` : ''}${voces.length && resto.length ? ' · ' : ''}${resto.length ? `${voces.length ? 'también' : 'Fuentes:'} ${resto.map(a).join(', ')}` : ''}</p>`;
       }
       return `<h3>${esc(titulo)}</h3>${cuerpo.split(/\n\s*\n/).map((x) => `<p>${esc(x)}</p>`).join('')}`;
     }).join('')}</div>`;
@@ -235,7 +263,7 @@
             <a href="${url(u)}" target="_blank" rel="noopener">${esc(AUTOR)} en X · ${esc(new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }))}</a></blockquote>`; }).join('')}
         ${r.resena ? `<div class="resena">${r.resena.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}<p class="firma-resena">${esc(AUTOR)}</p></div>` : ''}
         ${notas(r)}
-        ${r.informe ? informe(r.informe) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
+        ${r.informe ? informe(r) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
         ${r.tags.length ? `<p class="tags">${r.tags.map((t) => `<a href="#${esc(r.zid)}" data-f="${esc(t)}">${esc(st.etiquetas.get(t) ?? t)}</a>`).join('')}</p>` : ''}
         <div class="datos">
           ${r.horario ? `<p><span>Horario</span><span class="v">${r.horario.split(/\s*[·\n]\s*/).map(esc).join('<br>')}</span></p>` : ''}
@@ -248,7 +276,7 @@
       const q = slug(st.q), rs = vs.filter((r) => r.busca.includes(q));
       html = `<h1>${num(rs.length)}</h1><p class="sub">resultados para “${esc(st.q)}”</p>` + (rs.length ? lista(rs, 100) : '<p class="vacio">Nada por aquí.</p>');
     } else if (st.zona) {
-      const todos = st.datos.filter((r) => r.zid === st.zona && (!st.grupo || r.grupo === st.grupo) && (!st.chefs || r.recomienda) && (!st.x || r.tuits));
+      const todos = st.datos.filter((r) => r.zid === st.zona && pasa(r));
       const rs = todos.filter((r) => st.filtroZona !== st.zona || cumple(r, st.filtro)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
       const nombre = st.datos.find((r) => r.zid === st.zona)?.zona ?? '';
       // Solo los filtros que tienen sentido aquí: con al menos 2 sitios y sin abarcar la lista entera.
@@ -264,7 +292,7 @@
       const zonas = new Map();
       vs.forEach((r) => zonas.set(r.zona, (zonas.get(r.zona) ?? 0) + 1));
       const orden = [...zonas].sort((a, b) => a[0].localeCompare(b[0], 'es'));
-      html = `<h1>${num(vs.length)} sitios</h1><p class="sub">${[st.chefs && 'recomendados por chefs', st.x && `con tuit de ${esc(AUTOR.split(' ')[0])}`].filter(Boolean).join(' y ') || 'en ' + num(orden.length) + ' listas'}</p>
+      html = `<h1>${num(vs.length)} sitios</h1><p class="sub">${[st.chefs && 'recomendados por chefs', st.x && `con tuit de ${esc(AUTOR.split(' ')[0])}`, st.voces && 'con reseña de varias fuentes', st.google && 'con 4,5+ en Google y más de 900 opiniones'].filter(Boolean).join(' y ') || 'en ' + num(orden.length) + ' listas'}</p>
         <ul class="listas">${orden.map(([z, n]) => `<li><a href="#${esc(slug(z))}">${esc(z)}<span>${num(n)}</span></a></li>`).join('')}</ul>`;
     }
     $('cuerpo').innerHTML = html;
@@ -298,6 +326,8 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.g === '*chefs') st.chefs = !st.chefs;
     else if (b.dataset.g === '*x') st.x = !st.x;
+    else if (b.dataset.g === '*voces') st.voces = !st.voces;
+    else if (b.dataset.g === '*google') st.google = !st.google;
     else st.grupo = b.dataset.g || null;
     pintarGrupos();
     mapa?.getSource('sitios')?.setData(geojson());
@@ -344,8 +374,10 @@
   Promise.all([
     fetch(DATOS).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }),
     fetch(ETIQUETAS).then((r) => (r.ok ? r.text() : '')).catch(() => ''),
+    fetch(DOMINIOS_CSV).then((r) => (r.ok ? r.text() : '')).catch(() => ''),
     crearMapa(),
-  ]).then(([txt, etq]) => {
+  ]).then(([txt, etq, doms]) => {
+    parseCSV(doms).forEach((d) => DOMINIOS.set(d.dominio, d));
     st.etiquetas = new Map(parseCSV(etq).map((e) => [e.id, e.nombre]));
     st.datos = parseCSV(txt).map(normalizar).filter(Boolean);
     mapa.getSource('sitios').setData(geojson());
