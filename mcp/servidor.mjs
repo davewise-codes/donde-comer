@@ -16,7 +16,8 @@ import { responder } from './nucleo.mjs';
 import { crearHerramientas } from './herramientas.mjs';
 
 const ruta = (f) => fileURLToPath(new URL(`../data/${f}`, import.meta.url));
-const almacen = { leer: (f) => readFileSync(ruta(f), 'utf8'), escribir: (f, txt) => writeFileSync(ruta(f), txt) };
+const almacen = { leer: (f) => readFileSync(ruta(f), 'utf8'), escribir: (f, txt) => writeFileSync(ruta(f), txt),
+  leerJSON: async (f) => JSON.parse(readFileSync(ruta(f), 'utf8')) };
 const admin = process.argv.includes('--admin');
 
 // ---------- Protocolo MCP (JSON-RPC 2.0, una línea por mensaje) ----------

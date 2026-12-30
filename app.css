@@ -144,3 +144,25 @@ h1 { margin: 16px 0 2px; font-size: 34px; line-height: 1.05; letter-spacing: -.0
 .informe p { margin: 0 0 8px; font-size: 15px; line-height: 1.6 }
 .informe .fuentes { margin-top: 14px; font-size: 12px; color: var(--gris); line-height: 1.6 }
 .informe .fuentes a { color: var(--gris) }
+
+/* Precios */
+.precio { margin-top: 20px }
+.precio h3, h3.tit { margin: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris) }
+.precio p { margin: 0 0 4px }
+.ver-carta { margin-top: 10px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 999px; background: none; font: inherit; font-size: 13px; cursor: pointer }
+.carta details { border-top: 1px solid var(--linea); padding: 6px 0 }
+.carta summary { cursor: pointer; font-size: 14px; font-weight: 600 }
+.carta summary span { color: var(--gris); font-weight: 400 }
+.carta ul, .serie, .donde { list-style: none; margin: 6px 0 0; padding: 0 }
+.carta li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px }
+.carta li b { font-weight: 600; white-space: nowrap; text-align: right }
+.carta i, .serie small { font-style: normal; font-weight: 400; color: var(--gris); font-size: 12px }
+.a-precios { display: inline-block; margin: 2px 0 8px; font-size: 14px; color: var(--ink) }
+.pq { width: 100%; margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; font: inherit }
+.precios-lista { columns: 1 }
+.serie li { display: grid; grid-template-columns: 44px 1fr 72px 64px; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px }
+.serie li i { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(to right, transparent var(--a), var(--linea) var(--a), var(--linea) var(--b), transparent var(--b)) }
+.serie li i::after { content: ''; position: absolute; left: var(--m); top: -2px; width: 2px; height: 12px; background: var(--ink) }
+.serie b { text-align: right; font-weight: 600 }
+.donde li a { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--linea); color: var(--ink); text-decoration: none; font-size: 14px }
+.donde li span { color: var(--gris) }

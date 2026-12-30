@@ -3,6 +3,7 @@
 // (worker.mjs, que guarda cada cambio como commit en GitHub).
 //
 // almacen: { leer(nombre) -> texto, escribir(nombre, texto) }, con nombres de data/ ("restaurantes.csv", "voz.md"…).
+import { crearPrecios } from './precios.mjs';
 import { AUTOR, parsear, slug, km, lista, PUNT, puntuaciones, CRIT, criticas, tuits, enlaces, publico, crearPublicas, INSTRUCCIONES_PUBLICAS } from './nucleo.mjs';
 
 export function crearHerramientas(almacen, { admin = false } = {}) {
@@ -28,7 +29,8 @@ export function crearHerramientas(almacen, { admin = false } = {}) {
   // ---------- Utilidades ----------
   const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const activos = () => leer(SITIOS).filter((r) => !r.estado);   // fuera: 'retirado' y 'cerrado'
-  const PUBLICAS = crearPublicas({ activos, etiquetas: () => leer(ETIQUETAS), fuentes: () => leer(FUENTES) });
+  const PUBLICAS = { ...crearPublicas({ activos, etiquetas: () => leer(ETIQUETAS), fuentes: () => leer(FUENTES) }),
+    ...(almacen.leerJSON ? crearPrecios(almacen.leerJSON, activos) : {}) };
   // Lee la web oficial de un sitio y saca lo que publica de forma estructurada: foto (og:image),
   // teléfono, Instagram, enlace de reservas y, si lo tiene, su ficha schema.org (horario, precio, cocina).
   const RESERVAS = /covermanager|thefork|eltenedor|resy\.com|opentable|sevenrooms|dish\.co|tock|quandoo|restoo|bookatable|\/reserv/i;

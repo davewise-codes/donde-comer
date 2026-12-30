@@ -44,6 +44,8 @@ y sin servicios externos en tiempo de ejecución**.
 | `data/etiquetas.csv` | Vocabulario de filtros de Pablo: id, nombre visible, grupo y palabras para el etiquetado automático. |
 | `data/voz.md` | La voz del mapa: cómo se escribe. La lee el asistente antes de redactar. |
 | `data/dominios.csv` | Qué es cada dominio citado en los informes: `voz` (guía, prensa, crítico; con nombre), `directorio` (sin opinión) o `granja` (contenido generado: no se enlaza). Decide el filtro "Reseña de varias fuentes" (3+ voces). |
+| `data/precios/` | Precios de las cartas (actual e históricas, de su web o de Internet Archive), generados fuera del proyecto: `indice.json` (precio orientativo por sitio), `sitio/<id>.json` (cartas), `nombres.json` + `resumen/<xx>.json` (medianas por plato, zona y año), `zona/<zid>.json` (último precio por sitio). Solo lectura: no los edita el asistente. |
+| `mcp/precios.mjs` | Herramientas `precios_de_sitio` y `buscar_precios`, sobre `data/precios/`. |
 | `data/fuentes.csv` | Fuentes de confianza (guías, críticos) con las que el asistente puede contrastar. |
 | `DECISIONES.md` | Por qué está hecho así, coste y despliegue. Léelo antes de cambiar la arquitectura. |
 | `scripts/importar-listas.py` | Trae los sitios de las listas de Google Maps al CSV. |

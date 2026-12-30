@@ -137,3 +137,17 @@ tiene una consecuencia: alguien tiene que mantenerla. Google Maps se mantiene so
   cambios para que él los acepte; (c) mostrar solo lo que no caduca (web, Instagram, descripción) y dejar horario y notas
   a Google Maps.
 - Decidir también quién revisa los cierres antes de quitar un sitio.
+
+## Precios de las cartas
+
+- **Qué**: las cartas con precio que publica cada restaurante en su web y, para el histórico, las copias de esas mismas
+  páginas guardadas en Internet Archive (una por año). Cada línea: plato, vino o bebida, precio, unidad y un nombre común
+  para comparar entre sitios. Siempre con la fecha en que se vio y el enlace a la carta.
+- **Cómo**: una herramienta fuera del proyecto (`precios.mjs` en la carpeta de carga) lee las cartas (HTML o PDF), un modelo
+  de NaN saca las líneas y se descarta lo que no aparece literalmente en el texto. `precios-publicar.py` genera `data/precios/`.
+  El proceso de Pablo no depende de nada de esto.
+- **Sin servidor**: son ficheros JSON estáticos y repartidos (uno por sitio, el resumen en trozos por nombre, uno por zona),
+  para que la web y el MCP solo carguen lo que necesitan y el Worker no supere el límite de cómputo del plan gratuito.
+  Si las consultas se quedan cortas, el siguiente paso sería SQLite en el navegador (sql.js, copiado en `vendor/`).
+- **Precio orientativo**: entrante (a medias), principal y postre, con los cuartiles de la última carta; sin bebida.
+  Es una aproximación y se presenta como tal.

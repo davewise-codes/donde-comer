@@ -59,12 +59,19 @@ const deshacer = (env) => ({
   },
 });
 
+// Precios (data/precios/*.json): ficheros estáticos que solo cambian al desplegar; se guardan en memoria por instancia.
+const jsons = new Map();
+const leerJSON = (env, url) => async (ruta) => {
+  if (!jsons.has(ruta)) jsons.set(ruta, env.ASSETS.fetch(new URL(`/data/${ruta}`, url)).then((r) => (r.ok ? r.json() : null)));
+  const v = await jsons.get(ruta); if (v == null) throw new Error(`Sin datos: ${ruta}`); return v;
+};
+
 // El MCP público analiza los CSV una vez por instancia y solo los vuelve a leer si ha habido cambios.
 let publico = { marca: null, textos: null };
 async function almacenPublico(env, url) {
   const marca = (await env.DATOS.get('ultimo-cambio')) ?? 'inicial';
   if (publico.marca !== marca) publico = { marca, textos: await leerDatos(env, url) };
-  return { leer: (f) => publico.textos[f], escribir: () => { throw new Error('El servidor público es de solo consulta.'); } };
+  return { leer: (f) => publico.textos[f], escribir: () => { throw new Error('El servidor público es de solo consulta.'); }, leerJSON: leerJSON(env, url) };
 }
 
 // Compara la clave sin revelar por el tiempo de respuesta cuántos caracteres acierta.
@@ -111,6 +118,7 @@ export default {
         const almacen = {
           leer: (x) => { if (!(x in textos)) throw new Error(`No se puede leer ${x}`); return cambios[x] ?? textos[x]; },
           escribir: (x, t) => { cambios[x] = t; },
+          leerJSON: leerJSON(env, url),
         };
         const ctx = crearHerramientas(almacen, { admin: true });
         ctx.herramientas = { ...ctx.herramientas, deshacer: deshacer(env) };

@@ -19,7 +19,7 @@
   const num = (n) => n.toLocaleString('es-ES');
   const movil = () => matchMedia('(max-width: 760px)').matches;
 
-  const st = { datos: [], etiquetas: new Map(), grupo: null, chefs: false, x: false, voces: false, google: false, q: '', zona: null, sitio: null, filtro: null, filtroZona: null };
+  const st = { datos: [], etiquetas: new Map(), grupo: null, chefs: false, x: false, voces: false, google: false, pr: null, q: '', zona: null, sitio: null, filtro: null, filtroZona: null };
 
   // ---------- CSV ----------
   function parseCSV(txt) {
@@ -250,7 +250,82 @@
     }).join('')}</div>`;
   }
 
+  // ---------- Precios de las cartas (data/precios/, ver DECISIONES.md) ----------
+  // Se cargan aparte y solo cuando hacen falta: el índice (precio orientativo de cada sitio) al arrancar, la carta de un
+  // sitio al pedirla, y para buscar, la lista de nombres y el trozo de resumen del plato elegido.
+  const PR = { indice: null, nombres: null, json: new Map() };
+  const pj = (ruta) => { if (!PR.json.has(ruta)) PR.json.set(ruta, fetch(`data/precios/${ruta}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)); return PR.json.get(ruta); };
+  const eur = (n) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
+  const mesAnio = (f) => new Date(f).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  const UNI = { racion: 'ración', media: 'media', tapa: 'tapa', pintxo: 'pintxo', unidad: 'unidad', kg: 'kg', '100g': '100 g', persona: 'por persona', copa: 'copa', botella: 'botella', menu: 'menú', otro: '' };
+
+  function precioFicha(r) {
+    const p = PR.indice?.[r.id]; if (!p) return '';
+    const datos = [p.orientativo && `<b>${p.orientativo[0]}–${p.orientativo[1]} €</b> por persona, sin bebida`, p.menu_dia && `menú del día <b>${eur(p.menu_dia)}</b>`, p.degustacion && `degustación <b>${eur(p.degustacion)}</b>`].filter(Boolean);
+    const anios = p.anios.length > 1 ? `, con precios de ${p.anios[0]} a ${p.anios.at(-1)}` : '';
+    return `<div class="precio"><h3>Precio</h3>${datos.length ? `<p>${datos.join(' · ')}</p>` : ''}
+      <p class="notas-fecha">Según la carta de ${p.origen === 'archivo' ? 'su web guardada en Internet Archive' : 'su web'}, ${esc(mesAnio(p.fecha))}${anios}.</p>
+      <button class="ver-carta" data-carta="${esc(r.id)}">Ver carta (${num(p.lineas)} precios)</button><div class="carta" id="carta"></div></div>`;
+  }
+  async function verCarta(id) {
+    const caja = $('carta'); if (!caja) return;
+    if (caja.innerHTML) { caja.innerHTML = ''; return; }
+    caja.innerHTML = '<p class="vacio">Cargando…</p>';
+    const s = await pj(`sitio/${id}.json`); if (!s) { caja.innerHTML = '<p class="vacio">No se ha podido cargar.</p>'; return; }
+    // Precio anterior de cada línea (la primera vez que aparece con otro precio en años anteriores).
+    // La carta de hoy puede venir en varias páginas (comida, vinos, bebidas): se juntan las de la fecha más reciente.
+    const hoy = s.cartas.filter((c) => c.fecha === s.cartas[0].fecha), c = hoy[0];
+    const antes = new Map();
+    for (const v of s.cartas.filter((x) => x.fecha < c.fecha)) for (const l of v.lineas) { const k = `${l.comun}|${l.unidad}`; if (!antes.has(k)) antes.set(k, [l.precio, v.fecha.slice(0, 4)]); }
+    const secciones = new Map(), vistas = new Set();
+    hoy.flatMap((x) => x.lineas).filter((l) => { const k = `${l.nombre}|${l.precio}`; return !vistas.has(k) && vistas.add(k); }).forEach((l) => { const k = l.seccion || (l.categoria === 'vino' ? 'Vinos' : 'Carta'); if (!secciones.has(k)) secciones.set(k, []); secciones.get(k).push(l); });
+    caja.innerHTML = `<p class="notas-fecha">${hoy.map((x, i) => `<a href="${url(x.archivo ?? x.url)}" target="_blank" rel="noopener">${i ? `página ${i + 1}` : `Carta de ${esc(mesAnio(c.fecha))}`}</a>`).join(' · ')}${antes.size ? ' · entre paréntesis, el precio anterior' : ''}</p>` +
+      [...secciones].map(([sec, ls]) => `<details${secciones.size < 4 ? ' open' : ''}><summary>${esc(sec)} <span>${ls.length}</span></summary><ul>${ls.map((l) => {
+        const a = antes.get(`${l.comun}|${l.unidad}`), u = UNI[l.unidad];
+        return `<li><span>${esc(l.nombre)}${u && !['racion', 'unidad'].includes(l.unidad) ? ` <i>${esc(u)}</i>` : ''}</span><b>${eur(l.precio)}${a && a[0] !== l.precio ? ` <i>(${eur(a[0])} en ${a[1]})</i>` : ''}</b></li>`;
+      }).join('')}</ul></details>`).join('');
+  }
+
+  // Vista #precios: buscar un plato, vino o bebida; #precios/<nombre>[/<zona>]: su precio por año y dónde.
+  async function pintarPrecios() {
+    const { nombre, zona } = st.pr;
+    if (!PR.nombres) { $('cuerpo').innerHTML = '<p class="vacio">Cargando precios…</p>'; PR.nombres = (await pj('nombres.json')) ?? []; if (!st.pr) return; }
+    const sitios = Object.keys(PR.indice ?? {}).length;
+    if (!nombre) {
+      const q = slug($('pq')?.value ?? st.pr.q ?? '');
+      const lista = PR.nombres.filter(([n]) => !q || slug(n).includes(q)).slice(0, 40);
+      const html = `<button class="volver" data-volver>← Listas</button><h1>Precios</h1>
+        <p class="sub">De las cartas de ${num(sitios)} sitios, con su histórico. Busca un plato, un vino o una bebida.</p>
+        <input id="pq" class="pq" type="search" placeholder="croquetas, caña, ribera, menú del día…" value="${esc(st.pr.q ?? '')}" autocomplete="off">
+        <ul class="listas precios-lista">${lista.map(([n, cat, k]) => `<li><a href="#precios/${encodeURIComponent(n)}">${esc(n)}<span>${num(k)}</span></a></li>`).join('') || '<li class="vacio">Nada con ese nombre.</li>'}</ul>`;
+      const enfoque = document.activeElement?.id === 'pq', pos = $('pq')?.selectionStart;
+      $('cuerpo').innerHTML = html;
+      if (enfoque) { $('pq').focus(); $('pq').setSelectionRange(pos, pos); }
+      return;
+    }
+    const d = (await pj(`resumen/${(slug(nombre) || '_').slice(0, 2)}.json`))?.[nombre];
+    if (!d) { $('cuerpo').innerHTML = `<button class="volver" data-volver>← Precios</button><p class="vacio">Sin datos de “${esc(nombre)}”.</p>`; return; }
+    const zonas = [...new Set(Object.values(d.u).flatMap((z) => Object.keys(z)))].filter((z) => z !== '*').sort((a, b) => a.localeCompare(b, 'es'));
+    const zn = zonas.find((z) => slug(z) === zona);
+    const donde = zn ? ((await pj(`zona/${slug(zn)}.json`)) ?? {})[nombre] ?? [] : [];
+    const bloques = Object.entries(d.u).map(([u, porZona]) => {
+      const serie = Object.entries(porZona[zn ?? '*'] ?? {}).sort();
+      if (!serie.length) return '';
+      // Escala del precio más bajo al más alto de la serie (con margen), para que se vea cuánto ha cambiado.
+      const lo = Math.min(...serie.map(([, v]) => v[2])) * 0.9, hi = Math.max(...serie.map(([, v]) => v[3])) * 1.05, x = (v) => (((v - lo) / (hi - lo || 1)) * 100).toFixed(1);
+      const filas = serie.map(([a, [n, m, p25, p75]]) => `<li><span>${a}</span><i style="--a:${x(p25)}%;--b:${Math.max(+x(p75), +x(p25) + 1)}%;--m:${x(m)}%"></i><b>${eur(m)}</b><small>${n} ${n === 1 ? 'sitio' : 'sitios'}</small></li>`).join('');
+      const aqui = donde.filter((x) => x[3] === u).sort((a, b) => a[2] - b[2]);
+      return `<h3 class="tit">${esc(UNI[u] || 'precio')}</h3><ul class="serie">${filas}</ul>
+        ${aqui.length ? `<ul class="donde">${aqui.map(([id, a, p]) => { const r = st.datos.find((x) => x.id === id); return r ? `<li><a href="#s-${esc(id)}">${esc(r.nombre)}<span>${eur(p)} · ${a}</span></a></li>` : ''; }).join('')}</ul>` : ''}`;
+    }).join('');
+    $('cuerpo').innerHTML = `<button class="volver" data-volver>← Precios</button><h1>${esc(nombre[0].toUpperCase() + nombre.slice(1))}</h1>
+      <p class="sub">Mediana por año${zn ? ` en ${esc(zn)}` : ', en todas las listas'}; la barra va del cuartil bajo al alto</p>
+      <div class="filtros"><button data-pz="" aria-pressed="${!zn}">Todas</button>${zonas.map((z) => `<button data-pz="${esc(slug(z))}" aria-pressed="${zn === z}">${esc(z)}</button>`).join('')}</div>
+      ${bloques}<p class="notas-fecha">Precios de las cartas publicadas por cada restaurante, en su web o en copias de Internet Archive.</p>`;
+  }
+
   function pintarCuerpo() {
+    if (st.pr) { pintarPrecios(); return; }
     const vs = visibles();
     let html;
     if (st.sitio) {
@@ -275,6 +350,7 @@
         ${r.resena ? `<div class="resena">${r.resena.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}<p class="firma-resena">${esc(AUTOR)}</p></div>` : ''}
         ${notas(r)}
         ${criticas(r)}
+        ${precioFicha(r)}
         ${r.informe ? informe(r) : r.descripcion ? `<p class="desc">${esc(r.descripcion)}</p>` : ''}
         ${r.tags.length ? `<p class="tags">${r.tags.map((t) => `<a href="#${esc(r.zid)}" data-f="${esc(t)}">${esc(st.etiquetas.get(t) ?? t)}</a>`).join('')}</p>` : ''}
         <div class="datos">
@@ -304,7 +380,7 @@
       const zonas = new Map();
       vs.forEach((r) => zonas.set(r.zona, (zonas.get(r.zona) ?? 0) + 1));
       const orden = [...zonas].sort((a, b) => a[0].localeCompare(b[0], 'es'));
-      html = `<h1>${num(vs.length)} sitios</h1><p class="sub">${[st.chefs && 'recomendados por chefs', st.x && `con tuit de ${esc(AUTOR.split(' ')[0])}`, st.voces && 'con reseña de varias fuentes', st.google && 'con 4,5+ en Google y más de 900 opiniones'].filter(Boolean).join(' y ') || 'en ' + num(orden.length) + ' listas'}</p>
+      html = `<h1>${num(vs.length)} sitios</h1>${PR.indice ? `<a class="a-precios" href="#precios">Precios en las cartas →</a>` : ''}<p class="sub">${[st.chefs && 'recomendados por chefs', st.x && `con tuit de ${esc(AUTOR.split(' ')[0])}`, st.voces && 'con reseña de varias fuentes', st.google && 'con 4,5+ en Google y más de 900 opiniones'].filter(Boolean).join(' y ') || 'en ' + num(orden.length) + ' listas'}</p>
         <ul class="listas">${orden.map(([z, n]) => `<li><a href="#${esc(slug(z))}">${esc(z)}<span>${num(n)}</span></a></li>`).join('')}</ul>`;
     }
     $('cuerpo').innerHTML = html;
@@ -314,7 +390,14 @@
   // ---------- Navegación: #zona o #s-idDelSitio ----------
   function leerHash() {
     const h = decodeURIComponent(location.hash.slice(1));
-    st.sitio = null; st.zona = null;
+    st.sitio = null; st.zona = null; st.pr = null;
+    if (h === 'precios' || h.startsWith('precios/')) {
+      const [, nombre, zona] = h.split('/');
+      st.pr = { nombre: nombre || null, zona: zona || null };
+      marcar(null); pintarCuerpo();
+      if (zona) encuadrar(st.datos.filter((r) => r.zid === zona)); else mapa?.flyTo({ ...INICIO, duration: 900 });
+      return;
+    }
     if (h.startsWith('s-') && st.datos.some((r) => r.id === h.slice(2))) st.sitio = h.slice(2);
     else if (st.datos.some((r) => r.zid === h)) st.zona = h;
     if (st.sitio || st.zona) { st.q = ''; $('q').value = ''; }
@@ -360,6 +443,9 @@
     }
     const s = e.target.closest('[data-s]');
     if (s) location.hash = `s-${s.dataset.s}`;
+    const c = e.target.closest('[data-carta]'); if (c) { verCarta(c.dataset.carta); return; }
+    const z = e.target.closest('[data-pz]'); if (z) { location.hash = `precios/${encodeURIComponent(st.pr.nombre)}${z.dataset.pz ? `/${z.dataset.pz}` : ''}`; return; }
+    if (e.target.closest('[data-volver]') && st.pr) { location.hash = st.pr.nombre ? 'precios' : ''; return; }
     if (e.target.closest('[data-volver]')) location.hash = st.sitio ? st.datos.find((r) => r.id === st.sitio).zid : '';
   });
   let espera;
@@ -372,6 +458,7 @@
       pintarCuerpo();
     }, 150);
   });
+  $('cuerpo').addEventListener('input', (e) => { if (e.target.id === 'pq') { st.pr.q = e.target.value; pintarPrecios(); } });
   addEventListener('hashchange', leerHash);
 
   // Tarjeta del autor
@@ -394,5 +481,6 @@
     st.datos = parseCSV(txt).map(normalizar).filter(Boolean);
     mapa.getSource('sitios').setData(geojson());
     leerHash();
+    pj('indice.json').then((i) => { PR.indice = i; if (!st.q && (st.sitio || (!st.zona && !st.pr))) pintarCuerpo(); });
   }).catch((e) => { $('cuerpo').innerHTML = `<p class="vacio">No se ha podido cargar el mapa (${esc(e.message)}).</p>`; });
 }
