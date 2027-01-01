@@ -63,6 +63,8 @@ export function crearPrecios(leerJSON, activos) {
             if (unidad && u !== unidad) continue;
             const serie = (z) => Object.fromEntries(Object.entries(porZona[z] ?? {}).sort().map(([a, [n, m, p25, p75]]) => [a, { sitios: n, mediana: m, p25, p75 }]));
             const item = { nombre, categoria, unidad: u, sitios_con_carta: sitios, por_anio: serie(zona ?? '*') };
+            // Las medianas por año mezclan sitios distintos cada año; para «cuánto ha subido», esta: la de los mismos sitios.
+            if (r.s?.[u]) { const [pct, n, a0, a1] = r.s[u]; item.subida_en_los_mismos_sitios = { porcentaje_anual: pct, sitios: n, desde: a0, hasta: a1 }; }
             if (!zona) item.por_lista_ultimo_anio = Object.fromEntries(Object.entries(porZona).filter(([z]) => z !== '*').map(([z, a]) => { const k = Object.keys(a).sort().pop(); return [z, { anio: k, sitios: a[k][0], mediana: a[k][1] }]; }));
             else {
               const d = (await json(`zona/${slug(zona)}.json`))?.[nombre] ?? [];

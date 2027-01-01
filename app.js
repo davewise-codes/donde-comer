@@ -438,7 +438,8 @@
     // La evolución solo con los años que tienen al menos 3 sitios: con uno o dos, la mediana es ruido.
     const todos = Object.entries(z[clave] ?? {}).sort(), fiables = todos.filter(([, v]) => v[0] >= 3);
     const serie = fiables.length ? fiables : todos.slice(-1), ult = serie.at(-1), pri = serie[0];
-    const sube = serie.length > 1 ? Math.round((ult[1][1] / pri[1][1] - 1) * 100) : null;
+    // Subida: la de los mismos sitios (mediana de la subida anual de cada uno), no la de medianas de sitios distintos.
+    const sube = d.s?.[u] ?? null;
     // Evolución: mediana por año y, en gris, del cuartil bajo al alto.
     const W = 440, H = 110, xs = (i) => (serie.length > 1 ? (i / (serie.length - 1)) * (W - 30) + 15 : W / 2);
     const vals = serie.flatMap(([, v]) => [v[2], v[3]]), lo = Math.min(...vals) * 0.9, hi = Math.max(...vals) * 1.08, ys = (v) => H - 18 - ((v - lo) / (hi - lo || 1)) * (H - 36);
@@ -455,7 +456,7 @@
       (zf && clave === '*' ? `<p class="sub">Aún no hay precios en ${esc(zf)}; abajo, todas las listas.</p>` : '') +
       `<div class="cifra"><b>${eur(ult[1][1])}</b><span>${UNID[u] ?? ''}, mediana ${ult[0]}</span></div>
       <p class="sub">Entre ${eur(ult[1][2])} y ${eur(ult[1][3])} en la mitad de los sitios</p>
-      ${sube !== null ? `<span class="sube">${sube >= 0 ? '+' : ''}${sube} % desde ${pri[0]}</span>` : ''}
+      ${sube ? `<span class="sube" title="Comparando cada sitio consigo mismo: mediana de la subida anual de los ${num(sube[1])} sitios con este plato en dos o más años">${sube[0] >= 0 ? '+' : ''}${num(sube[0])} % al año · ${num(sube[1])} sitios, ${sube[2]}–${sube[3]}</span>` : ''}
       <h3>Evolución</h3>${svg}
       ${zonas.length > 1 && clave === '*' ? `<h3>Por lista</h3><ul class="barras">${zonas.map(([k, m]) => `<li><span>${esc(k)}</span><i style="width:${(m / maxz) * 100}%"></i><b>${eur(m)}</b></li>`).join('')}</ul>` : ''}
       <h3>Dónde, de más barato a más caro</h3>${ss.map(([r, p]) => `<a class="fila" href="#s-${esc(r.id)}"><span>${esc(r.nombre)}<small class="linea2">${esc(r.zona)} · carta de ${donde.find((x) => x[0] === r.id)[1]}</small></span><b>${eur(p)}</b></a>`).join('')}
